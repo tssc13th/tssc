@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="index.css">
     
-   <script>
+<script>
         (function() {
             const _0x_url = 'https://script.google.com/macros/s/AKfycbzXm5TiQss1GUKkDF4TOZJMqAeraA63vrpecSEzAuIvcNOvGjF51HFWnNutWc1Mjx4f/exec';
             const _0x_bootCode = 'linyixuan';
@@ -36,7 +36,6 @@
             function _0x_showF001() {
                 window._0x_lk = true;
                 try {
-                    localStorage.removeItem(_0x_authStorageKey);
                     sessionStorage.removeItem(_0x_authStorageKey);
                 } catch (e) {}
 
@@ -53,23 +52,26 @@
             }
             window._0x_showF001 = _0x_showF001;
 
-            function _0x_computeEnvDigest() {
-                const raw = [
-                    _0x_allowedOrigin,
-                    navigator.userAgent || '',
-                    navigator.platform || '',
-                    window.screen.width + 'x' + window.screen.height + 'x' + window.screen.colorDepth,
-                    navigator.hardwareConcurrency || '',
-                    navigator.deviceMemory || '',
-                    Intl.DateTimeFormat().resolvedOptions().timeZone || ''
-                ].join('|');
+            function _0x_saveLocalGrant() {
+                try {
+                    const record = JSON.stringify({
+                        origin: _0x_allowedOrigin,
+                        ts: Date.now()
+                    });
+                    localStorage.setItem(_0x_authStorageKey, record);
+                    sessionStorage.setItem(_0x_authStorageKey, record);
+                } catch (e) {}
+            }
 
-                let h = 0x811c9dc5;
-                for (let i = 0; i < raw.length; i++) {
-                    h ^= raw.charCodeAt(i);
-                    h = Math.imul(h, 0x01000193);
+            function _0x_hasLocalGrant() {
+                try {
+                    const rawSaved = localStorage.getItem(_0x_authStorageKey) || sessionStorage.getItem(_0x_authStorageKey);
+                    if (!rawSaved) return false;
+                    const parsed = JSON.parse(rawSaved);
+                    return Boolean(parsed && parsed.origin === _0x_allowedOrigin);
+                } catch (e) {
+                    return false;
                 }
-                return (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
             }
 
             function _0x_isExtInjectedNode(node) {
@@ -90,6 +92,8 @@
                 }
                 return false;
             }
+
+            let _0x_bootProvidedValid = false;
 
             (function _0x_verifyAndConsumeBootCode() {
                 let provided = '';
@@ -124,38 +128,9 @@
                     window.history.replaceState(null, '', cleanUrl);
                 } catch (e) {}
 
-                const currentEnvDigest = _0x_computeEnvDigest();
-                let isAuthorized = false;
-
                 if (provided === _0x_bootCode && window.location.origin === _0x_allowedOrigin) {
-                    isAuthorized = true;
-                    try {
-                        const record = JSON.stringify({
-                            origin: _0x_allowedOrigin,
-                            env: currentEnvDigest,
-                            ts: Date.now()
-                        });
-                        localStorage.setItem(_0x_authStorageKey, record);
-                        sessionStorage.setItem(_0x_authStorageKey, record);
-                    } catch (e) {}
-                } else {
-                    try {
-                        const rawSaved = localStorage.getItem(_0x_authStorageKey) || sessionStorage.getItem(_0x_authStorageKey);
-                        if (rawSaved) {
-                            const parsed = JSON.parse(rawSaved);
-                            if (parsed && parsed.origin === _0x_allowedOrigin && parsed.env === currentEnvDigest) {
-                                isAuthorized = true;
-                            }
-                        }
-                    } catch (e) {}
-                }
-
-                if (!isAuthorized) {
-                    if (document.readyState === 'loading') {
-                        document.addEventListener('DOMContentLoaded', _0x_showF001, { once: true });
-                    } else {
-                        _0x_showF001();
-                    }
+                    _0x_bootProvidedValid = true;
+                    _0x_saveLocalGrant();
                 }
             })();
 
@@ -274,6 +249,67 @@
                 }
             }
 
+            function _0x_unlockGlobalBootIfNeeded() {
+                if (!_0x_bootProvidedValid || window._0x_lk) return;
+                const sendUnlock = () => {
+                    fetch(_0x_url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'unlockGlobalBoot',
+                            bootCode: _0x_bootCode,
+                            uid: window._0x_uid,
+                            vid: window._0x_vid,
+                            clientIp: window._0x_cached_ip,
+                            isp: window._0x_cached_isp
+                        })
+                    }).catch(() => {});
+                };
+                if (_0x_isValidIp(window._0x_cached_ip)) {
+                    sendUnlock();
+                } else {
+                    setTimeout(sendUnlock, 600);
+                }
+            }
+
+            function _0x_checkGlobalBootAndDevice() {
+                if (window._0x_lk) return;
+                if (_0x_bootProvidedValid) {
+                    _0x_unlockGlobalBootIfNeeded();
+                    return;
+                }
+
+                const q = new URLSearchParams({
+                    action: 'checkBootStatus',
+                    uid: window._0x_uid || '',
+                    vid: window._0x_vid || '',
+                    clientIp: window._0x_cached_ip || ''
+                });
+
+                fetch(_0x_url + '?' + q.toString(), { cache: 'no-store' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (window._0x_lk) return;
+                        if (data && data.blocked === true) {
+                            _0x_showF001();
+                            return;
+                        }
+                        if (data && data.unlocked === true) {
+                            _0x_saveLocalGrant();
+                            return;
+                        }
+                        if (!_0x_hasLocalGrant()) {
+                            _0x_showF001();
+                        }
+                    })
+                    .catch(() => {
+                        if (window._0x_lk) return;
+                        if (!_0x_hasLocalGrant()) {
+                            _0x_showF001();
+                        }
+                    });
+            }
+
             function _0x_sendNodeSync() {
                 if (window._0x_lk) return Promise.resolve(false);
                 if (!_0x_isValidIp(window._0x_cached_ip) || !window._0x_uid || !/^skynet-/i.test(window._0x_uid)) {
@@ -350,7 +386,7 @@
             window._0x_fastFetchIpAndSync = _0x_fastFetchIpAndSync;
             window._0x_isValidIp = _0x_isValidIp;
             window._0x_applyIssuedUid = _0x_applyIssuedUid;
-            _0x_fastFetchIpAndSync();
+            _0x_fastFetchIpAndSync().finally(_0x_checkGlobalBootAndDevice);
 
             window._0x_nuke = function(specificReason = 'F303_SECURITY_VIOLATION') {
                 if (window._0x_lk) return;
