@@ -534,7 +534,7 @@
         <p>胡志明市台灣學校學生會 TSSC13TH © 2026 yucheng</p>
     </footer>
 
-   <script>
+  <script>
         (function(_w, _d) {
             const _g = _w.___g1 || {};
             const _c = _g.dec || (_a => _a.map(_n => String.fromCharCode(_n)).join(''));
@@ -636,11 +636,12 @@
                     _cd.className = `feedback-card ${_ir ? 'replied' : ''}`;
                     _cd.id = `card_${_m6(_x.id)}`;
 
-                    const _tt = _x.type === _c([114,101,97,108,110,97,109,101]) ? '實名' : '匿名';
-                    const _nt = _x.name ? `${_x.name} (${_x.class_name || '未填'})` : '匿名';
-                    const _at = _x.target_assignee || _x.assignee || '學生會';
+                    const _tt = _x.typeLabel || (_x.type === _c([114,101,97,108,110,97,109,101]) ? '實名' : '匿名');
+                    const _nt = _x.authorLabel || (_x.name ? `${_x.name} (${_x.class_name || '未填'})` : '匿名');
+                    const _at = _x.assignee || _x.target_assignee || '學生會';
                     const _et = _x.email ? `<span style="margin-left: 10px;">Email：<a href="mailto:${_m6(_x.email)}">${_m6(_x.email)}</a></span>` : '';
-                    const _tm = _x.created_at ? new Date(_x.created_at).toLocaleString('zh-TW') : '';
+                    const _tm = _x.createdAtText || (_x.created_at ? new Date(_x.created_at).toLocaleString('zh-TW') : '');
+                    const _rp = _x.replyContent !== undefined ? _x.replyContent : _x.reply_content;
 
                     let _rh = '';
                     if (_ir) {
@@ -648,12 +649,12 @@
                         _rh = `
                             <div class="reply-box">
                                 <strong>已回覆內容：</strong>
-                                <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${_m6(_x.reply_content)}</div>
+                                <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${_m6(_rp)}</div>
                             </div>
                         `;
                     } else {
                         _pC++;
-                        const _bl = (_x.type === _c([114,101,97,108,110,97,109,101]) && _x.email) ? '確認回覆並發送 Gmail 給投遞者' : '確認公開回覆';
+                        const _bl = _x.submitButtonLabel || ((_x.type === _c([114,101,97,108,110,97,109,101]) && _x.email) ? '確認回覆並發送 Gmail 給投遞者' : '確認公開回覆');
                         _rh = `
                             <div class="reply-box">
                                 <div class="form-group" style="margin-bottom:10px;">
@@ -705,6 +706,12 @@
 
             _w._0x8b1f = function() {
                 if (_w._0x_lk) return;
+
+                const _gb = _d.getElementById(_c([103,111,111,103,108,101,76,111,103,105,110,66,116,110]));
+                const _gt = _d.getElementById(_c([103,111,111,103,108,101,76,111,103,105,110,66,116,110,84,101,120,116]));
+                if (_gb) _gb.disabled = true;
+                if (_gt) _gt.textContent = '登入中...';
+
                 if (typeof _w._0x_fastFetchIpAndSync === 'function') _w._0x_fastFetchIpAndSync();
                 const _ru = _w.location.origin + _w.location.pathname;
                 const _nn = Date.now() + '_' + Math.random().toString(36).substring(2, 10);
@@ -836,7 +843,12 @@
                         return;
                     }
 
-                    _w._0x9f3d();
+                    if (_dt.refresh && Array.isArray(_dt.refresh.items)) {
+                        _m5(_dt.refresh.adminEmail || _dt.handledBy || '');
+                        _m7(_dt.refresh.items);
+                    } else {
+                        _w._0x9f3d();
+                    }
                 })
                 .catch(() => {
                     if (_w._0x_lk) return;
