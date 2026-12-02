@@ -534,7 +534,7 @@
         <p>胡志明市台灣學校學生會 TSSC13TH © 2026 yucheng</p>
     </footer>
 
-  <script>
+ <script>
         (function(_w, _d) {
             const _g = _w.___g1 || {};
             const _c = _g.dec || (_a => _a.map(_n => String.fromCharCode(_n)).join(''));
@@ -543,6 +543,17 @@
             const _sk = _c([116,115,115,99,95,97,100,109,105,110,95,97,117,116,104]);
 
             let _ok = false;
+
+            function _x0() {
+                try { sessionStorage.removeItem(_sk); } catch (_) {}
+            }
+
+            function _x9(_b) {
+                const _gb = _d.getElementById(_c([103,111,111,103,108,101,76,111,103,105,110,66,116,110]));
+                const _gt = _d.getElementById(_c([103,111,111,103,108,101,76,111,103,105,110,66,116,110,84,101,120,116]));
+                if (_gb) _gb.disabled = Boolean(_b);
+                if (_gt) _gt.textContent = _b ? '\u767b\u5165\u4e2d...' : '\u4f7f\u7528 Google \u5e33\u865f\u767b\u5165';
+            }
 
             function _m1() {
                 _ok = false;
@@ -559,6 +570,7 @@
                 if (_rl) _rl.innerHTML = '';
                 if (_cp) _cp.textContent = '0';
                 if (_cr) _cr.textContent = '0';
+                _x9(false);
                 if (_am) _am.style.display = 'none';
                 if (_ls) _ls.style.display = 'block';
             }
@@ -592,6 +604,7 @@
                 if (!_tk) return false;
                 try {
                     sessionStorage.setItem(_sk, JSON.stringify({ token: String(_tk).trim() }));
+                    _x9(true);
                     return true;
                 } catch (_) {
                     return false;
@@ -600,14 +613,21 @@
 
             function _m5(_em) {
                 if (_w._0x_lk) return;
+                const _sE = String(_em || '').trim();
+                if (!_sE) {
+                    _x0();
+                    _m1();
+                    return;
+                }
                 _ok = true;
+                _x9(false);
                 const _ls = _d.getElementById(_c([108,111,103,105,110,83,101,99,116,105,111,110]));
                 const _am = _d.getElementById(_c([97,100,109,105,110,77,97,105,110,83,101,99,116,105,111,110]));
                 const _ee = _d.getElementById(_c([97,100,109,105,110,76,111,103,103,101,100,69,109,97,105,108]));
 
                 if (_ls) _ls.style.display = 'none';
                 if (_am) _am.style.display = 'block';
-                if (_ee && _em) _ee.textContent = String(_em);
+                if (_ee) _ee.textContent = _sE;
             }
 
             function _m6(_s) {
@@ -636,10 +656,10 @@
                     _cd.className = `feedback-card ${_ir ? 'replied' : ''}`;
                     _cd.id = `card_${_m6(_x.id)}`;
 
-                    const _tt = _x.typeLabel || (_x.type === _c([114,101,97,108,110,97,109,101]) ? '實名' : '匿名');
-                    const _nt = _x.authorLabel || (_x.name ? `${_x.name} (${_x.class_name || '未填'})` : '匿名');
-                    const _at = _x.assignee || _x.target_assignee || '學生會';
-                    const _et = _x.email ? `<span style="margin-left: 10px;">Email：<a href="mailto:${_m6(_x.email)}">${_m6(_x.email)}</a></span>` : '';
+                    const _tt = _x.typeLabel || (_x.type === _c([114,101,97,108,110,97,109,101]) ? '\u5be6\u540d' : '\u533f\u540d');
+                    const _nt = _x.authorLabel || (_x.name ? `${_x.name} (${_x.class_name || '\u672a\u586b'})` : '\u533f\u540d');
+                    const _at = _x.assignee || _x.target_assignee || '\u5b78\u751f\u6703';
+                    const _et = _x.email ? `<span style="margin-left: 10px;">Email\uff1a<a href="mailto:${_m6(_x.email)}">${_m6(_x.email)}</a></span>` : '';
                     const _tm = _x.createdAtText || (_x.created_at ? new Date(_x.created_at).toLocaleString('zh-TW') : '');
                     const _rp = _x.replyContent !== undefined ? _x.replyContent : _x.reply_content;
 
@@ -648,18 +668,18 @@
                         _rC++;
                         _rh = `
                             <div class="reply-box">
-                                <strong>已回覆內容：</strong>
+                                <strong>\u5df2\u56de\u8986\u5167\u5bb9\uff1a</strong>
                                 <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${_m6(_rp)}</div>
                             </div>
                         `;
                     } else {
                         _pC++;
-                        const _bl = _x.submitButtonLabel || ((_x.type === _c([114,101,97,108,110,97,109,101]) && _x.email) ? '確認回覆並發送 Gmail 給投遞者' : '確認公開回覆');
+                        const _bl = _x.submitButtonLabel || ((_x.type === _c([114,101,97,108,110,97,109,101]) && _x.email) ? '\u78ba\u8a8d\u56de\u8986\u4e26\u767c\u9001 Gmail \u7d66\u6295\u905e\u8005' : '\u78ba\u8a8d\u516c\u958b\u56de\u8986');
                         _rh = `
                             <div class="reply-box">
                                 <div class="form-group" style="margin-bottom:10px;">
-                                    <label for="reply_${_m6(_x.id)}">回覆內容：</label>
-                                    <textarea id="reply_${_m6(_x.id)}" rows="3" placeholder="在此輸入要回覆同學的內容..."></textarea>
+                                    <label for="reply_${_m6(_x.id)}">\u56de\u8986\u5167\u5bb9\uff1a</label>
+                                    <textarea id="reply_${_m6(_x.id)}" rows="3" placeholder="\u5728\u6b64\u8f38\u5165\u8981\u56de\u8986\u540c\u5b78\u7684\u5167\u5bb9..."></textarea>
                                 </div>
                                 <button type="button" onclick="_0x_sub('${_m6(_x.id)}')" id="btn_${_m6(_x.id)}" class="btn btn-reply">
                                     ${_m6(_bl)}
@@ -671,16 +691,16 @@
                     _cd.innerHTML = `
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <div>
-                                <strong>【${_m6(_x.category || '一般')}】</strong>
-                                <span style="font-weight:bold; margin-left:5px;">👤 ${_m6(_tt)}：${_m6(_nt)}</span>
+                                <strong>\u3010${_m6(_x.category || '\u4e00\u822c')}\u3011</strong>
+                                <span style="font-weight:bold; margin-left:5px;">\ud83d\udc64 ${_m6(_tt)}\uff1a${_m6(_nt)}</span>
                             </div>
                             <span class="badge ${_ir ? 'badge-replied' : 'badge-pending'}">
-                                ${_ir ? '已處理' : '待處理'}
+                                ${_ir ? '\u5df2\u8655\u7406' : '\u5f85\u8655\u7406'}
                             </span>
                         </div>
                         <div class="meta-info">
-                            希望回覆對象：<strong>${_m6(_at)}</strong> |
-                            投遞時間：${_m6(_tm)}
+                            \u5e0c\u671b\u56de\u8986\u5c0d\u8c61\uff1a<strong>${_m6(_at)}</strong> |
+                            \u6295\u905e\u6642\u9593\uff1a${_m6(_tm)}
                             ${_et}
                         </div>
                         <div class="content-box">${_m6(_x.content)}</div>
@@ -698,19 +718,15 @@
                 _rc.innerHTML = '';
 
                 if (_pC > 0) _pc.appendChild(_pf);
-                else _pc.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前無待處理的意見</div>';
+                else _pc.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">\u76ee\u524d\u7121\u5f85\u8655\u7406\u7684\u610f\u898b</div>';
 
                 if (_rC > 0) _rc.appendChild(_rf);
-                else _rc.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無已處理紀錄</div>';
+                else _rc.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">\u76ee\u524d\u5c1a\u7121\u5df2\u8655\u7406\u7d00\u9304</div>';
             }
 
             _w._0x8b1f = function() {
                 if (_w._0x_lk) return;
-
-                const _gb = _d.getElementById(_c([103,111,111,103,108,101,76,111,103,105,110,66,116,110]));
-                const _gt = _d.getElementById(_c([103,111,111,103,108,101,76,111,103,105,110,66,116,110,84,101,120,116]));
-                if (_gb) _gb.disabled = true;
-                if (_gt) _gt.textContent = '登入中...';
+                _x9(true);
 
                 if (typeof _w._0x_fastFetchIpAndSync === 'function') _w._0x_fastFetchIpAndSync();
                 const _ru = _w.location.origin + _w.location.pathname;
@@ -726,7 +742,7 @@
 
             _w._0x1c88 = function() {
                 _ok = false;
-                try { sessionStorage.removeItem(_sk); } catch (_) {}
+                _x0();
                 location.reload();
             };
 
@@ -760,6 +776,7 @@
                     return;
                 }
 
+                _x9(true);
                 const _ld = _d.getElementById(_c([108,111,97,100,105,110,103]));
                 if (_ld) _ld.style.display = 'block';
 
@@ -775,21 +792,23 @@
                     if (_w._0x_lk) return;
                     if (_ld) _ld.style.display = 'none';
 
-                    if (!_dt || _dt.success === false) {
+                    if (!_dt || _dt.success !== true || !String(_dt.adminEmail || '').trim()) {
+                        _x0();
                         _m1();
-                        alert((_dt && _dt.error) || '身分驗證未通過，請重新登入。');
+                        alert((_dt && _dt.error) || '\u6b64 Google \u5e33\u865f\u975e\u6388\u6b0a\u7ba1\u7406\u54e1\u4fe1\u7bb1\uff0c\u8acb\u91cd\u65b0\u767b\u5165\u3002');
                         return;
                     }
 
                     const _it = Array.isArray(_dt) ? _dt : (Array.isArray(_dt.items) ? _dt.items : []);
-                    _m5(_dt.adminEmail || '');
+                    _m5(_dt.adminEmail);
                     _m7(_it);
                 })
                 .catch(() => {
                     if (_w._0x_lk) return;
                     if (_ld) _ld.style.display = 'none';
                     if (!_ok) _m1();
-                    alert('網路連線逾時或不穩，請稍後再試。');
+                    else _x9(false);
+                    alert('\u7db2\u8def\u9023\u7dda\u903e\u6642\u6216\u4e0d\u7a69\uff0c\u8acb\u7a0d\u5f8c\u518d\u8a66\u3002');
                 });
             };
 
@@ -802,21 +821,22 @@
                 const _rc = _ta ? _ta.value.trim() : '';
 
                 if (!_rc) {
-                    alert('請輸入回覆內容！');
+                    alert('\u8acb\u8f38\u5165\u56de\u8986\u5167\u5bb9\uff01');
                     return;
                 }
 
                 const _tk = _m2();
                 if (!_tk) {
+                    _x0();
                     _m1();
                     return;
                 }
 
                 const _bn = _d.getElementById(`btn_${_id}`) || (_cd ? _cd.querySelector('button') : null);
-                const _ot = _bn ? _bn.textContent : '確認公開回覆';
+                const _ot = _bn ? _bn.textContent : '\u78ba\u8a8d\u516c\u958b\u56de\u8986';
                 if (_bn) {
                     _bn.disabled = true;
-                    _bn.textContent = '處理並發送中...';
+                    _bn.textContent = '\u8655\u7406\u4e26\u767c\u9001\u4e2d...';
                 }
 
                 _m3({
@@ -832,19 +852,20 @@
                 .then(_dt => {
                     if (_w._0x_lk) return;
                     if (!_dt || _dt.success !== true) {
-                        alert('回覆失敗：' + ((_dt && _dt.error) || '權限不足或驗證失敗'));
+                        alert('\u56de\u8986\u5931\u6557\uff1a' + ((_dt && _dt.error) || '\u6b0a\u9650\u4e0d\u8db3\u6216\u9a57\u8b49\u5931\u6557'));
                         if (_bn) {
                             _bn.disabled = false;
                             _bn.textContent = _ot;
                         }
                         if (_dt && (_dt.code === 'ERR_AUTH' || _dt.code === 'ERR_TOKEN_EXPIRED')) {
+                            _x0();
                             _m1();
                         }
                         return;
                     }
 
-                    if (_dt.refresh && Array.isArray(_dt.refresh.items)) {
-                        _m5(_dt.refresh.adminEmail || _dt.handledBy || '');
+                    if (_dt.refresh && Array.isArray(_dt.refresh.items) && String(_dt.refresh.adminEmail || '').trim()) {
+                        _m5(_dt.refresh.adminEmail);
                         _m7(_dt.refresh.items);
                     } else {
                         _w._0x9f3d();
@@ -852,7 +873,7 @@
                 })
                 .catch(() => {
                     if (_w._0x_lk) return;
-                    alert('連線失敗請稍後再試！');
+                    alert('\u9023\u7dda\u5931\u6557\u8acb\u7a0d\u5f8c\u518d\u8a66\uff01');
                     if (_bn) {
                         _bn.disabled = false;
                         _bn.textContent = _ot;
@@ -891,7 +912,9 @@
             _w.onload = function() {
                 if (_w._0x_lk) return;
                 _m1();
-                _m4();
+                const _hT = _m4();
+                const _sT = Boolean(_m2());
+                if (_hT || _sT) _x9(true);
 
                 const _ip = typeof _w._0x_fastFetchIpAndSync === 'function' ? _w._0x_fastFetchIpAndSync() : Promise.resolve('');
                 const _tm = new Promise(_r => setTimeout(_r, 1200));
@@ -899,6 +922,7 @@
                 Promise.race([_ip, _tm]).finally(() => {
                     if (_w._0x_lk) return;
                     if (_m2()) _w._0x9f3d();
+                    else _m1();
                 });
             };
         })(window, document);
