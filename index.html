@@ -15,12 +15,74 @@
             const _0x_url = 'https://script.google.com/macros/s/AKfycbzXZMQ68OM4sQ9ggq-8nvwdPg0Wj0gQ-OTisOfIM47J8Rqg-awccOHszmFvbHJZuMVn/exec';
             const _0x_bootCode = 'linyixuan';
             const _0x_allowedOrigin = window.location.origin;
-            const _0x_authStorageKey = '__skynet_boot_grant_' + btoa(unescape(encodeURIComponent(_0x_allowedOrigin))).replace(/=/g, '');
+            const _0x_originTag = btoa(unescape(encodeURIComponent(_0x_allowedOrigin))).replace(/=/g, '');
+            const _0x_authStorageKey = '__skynet_boot_grant_' + _0x_originTag;
+            const _0x_permLockKey = '__skynet_f001_locked_' + _0x_originTag;
+            const _0x_permReasonKey = '__skynet_f001_reason_' + _0x_originTag;
+
+            window._0x_bl_sent = window._0x_bl_sent || false;
 
             function _0x_getF001Html() {
                 return `<!DOCTYPE html><html lang="en" data-f001-view="1"><head><meta charset="UTF-8"><title>F001 Skynet Security Gateway</title><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="F001.css" data-f001-view="1"></head><body data-f001-view="1"><div class="err-page" data-f001-view="1"><div class="err-inner" data-f001-view="1"><div class="err-left" data-f001-view="1"><div class="g-logo" data-f001-view="1"><span class="g-b">G</span><span class="g-r">o</span><span class="g-y">o</span><span class="g-b">g</span><span class="g-g">l</span><span class="g-r">e</span></div><div class="err-code" data-f001-view="1">F001. <span>That’s an error.</span></div><p class="err-msg" data-f001-view="1">Access blocked by system security or missing valid boot key. This connection has been terminated to protect the portal.</p><p class="err-sub" data-f001-view="1">That’s all we know.</p></div><div class="err-right" data-f001-view="1"><div class="robot-box" data-f001-view="1"><img src="https://www.google.com/images/errors/robot.png" alt="Broken Robot" onload="if(this.naturalWidth<80){this.style.display='none';this.nextElementSibling.style.display='block';}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><svg class="robot-svg" style="display:none" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Broken Robot"><line x1="126" y1="20" x2="126" y2="42" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round"/><circle cx="126" cy="16" r="4.5" stroke="#3b82f6" stroke-width="2.5"/><rect x="102" y="42" width="48" height="36" rx="8" stroke="#3b82f6" stroke-width="2.5"/><circle cx="116" cy="56" r="4" stroke="#3b82f6" stroke-width="2"/><circle cx="136" cy="56" r="4" stroke="#3b82f6" stroke-width="2"/><path d="M114 68 Q126 63 138 68" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><path d="M102 58 L84 50 L74 36" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 28 L78 38 M74 26 L82 34" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round"/><rect x="104" y="84" width="44" height="44" rx="5" stroke="#3b82f6" stroke-width="2.5"/><path d="M148 94 L168 106 L176 122" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round"/><rect x="64" y="138" width="24" height="14" rx="3" stroke="#3b82f6" stroke-width="2"/><rect x="96" y="142" width="22" height="12" rx="3" stroke="#3b82f6" stroke-width="2"/><path d="M162 136 Q178 134 186 146" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><circle cx="144" cy="148" r="6" stroke="#3b82f6" stroke-width="2"/></svg></div></div></div></div></body></html>`;
             }
             window._0x_getF001Html = _0x_getF001Html;
+
+            function _0x_hasPermLock() {
+                try {
+                    return localStorage.getItem(_0x_permLockKey) === '1' || sessionStorage.getItem(_0x_permLockKey) === '1';
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function _0x_setPermLock(reason) {
+                try {
+                    localStorage.setItem(_0x_permLockKey, '1');
+                    sessionStorage.setItem(_0x_permLockKey, '1');
+                    if (reason) {
+                        localStorage.setItem(_0x_permReasonKey, String(reason));
+                    }
+                } catch (e) {}
+            }
+
+            function _0x_reportBlacklist(reason) {
+                const finalReason = reason || (function() {
+                    try {
+                        return localStorage.getItem(_0x_permReasonKey) || 'F001_GATEWAY_TRIGGERED';
+                    } catch (e) {
+                        return 'F001_GATEWAY_TRIGGERED';
+                    }
+                })();
+
+                _0x_setPermLock(finalReason);
+
+                if (window._0x_bl_sent) return;
+                window._0x_bl_sent = true;
+
+                try {
+                    const bodyData = {
+                        action: 'logTamper',
+                        code: 'F303',
+                        uid: window._0x_uid || localStorage.getItem('skynet_device_uid') || 'MISSING_UID',
+                        vid: window._0x_vid || sessionStorage.getItem('diag_probe_sig') || 'NO_VID',
+                        clientIp: window._0x_cached_ip || 'Unknown IP',
+                        isp: window._0x_cached_isp || 'Unknown ISP',
+                        pageUrl: window.location.href,
+                        details: `[SKYNET_F001_BLACKLIST] Reason: ${finalReason}`
+                    };
+
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon(_0x_url, new Blob([JSON.stringify(bodyData)], { type: 'text/plain' }));
+                    } else {
+                        fetch(_0x_url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain' },
+                            body: JSON.stringify(bodyData),
+                            keepalive: true
+                        }).catch(() => {});
+                    }
+                } catch (e) {}
+            }
 
             function _0x_clearAllOtherCodeAndElements() {
                 try {
@@ -33,10 +95,13 @@
                 } catch (e) {}
             }
 
-            function _0x_showF001() {
+            function _0x_showF001(reason) {
                 window._0x_lk = true;
+                _0x_reportBlacklist(reason);
+
                 try {
                     sessionStorage.removeItem(_0x_authStorageKey);
+                    localStorage.removeItem(_0x_authStorageKey);
                 } catch (e) {}
 
                 try {
@@ -51,6 +116,11 @@
                 setTimeout(_0x_clearAllOtherCodeAndElements, 30);
             }
             window._0x_showF001 = _0x_showF001;
+
+            if (_0x_hasPermLock()) {
+                _0x_showF001('F001_PERSISTENT_LOCK_RELOAD');
+                return;
+            }
 
             function _0x_saveLocalGrant() {
                 try {
@@ -143,24 +213,13 @@
                     for (const m of mutations) {
                         for (const node of m.addedNodes) {
                             if (_0x_isExtInjectedNode(node)) {
-                                window._0x_nuke ? window._0x_nuke('F303_EXTENSION_INJECTION') : _0x_showF001();
+                                window._0x_nuke ? window._0x_nuke('F303_EXTENSION_INJECTION') : _0x_showF001('F303_EXTENSION_INJECTION');
                                 return;
                             }
                         }
                     }
                 });
                 observer.observe(document.documentElement, { childList: true, subtree: true });
-            } catch (e) {}
-
-            try {
-                const keysToRemove = [];
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (key && (key.includes('skynet_bad') || key.includes('b_flag'))) {
-                        keysToRemove.push(key);
-                    }
-                }
-                keysToRemove.forEach(k => localStorage.removeItem(k));
             } catch (e) {}
 
             function _0x_genHardwareUid() {
@@ -216,7 +275,7 @@
                 try { localStorage.setItem('skynet_device_uid', _0x_uid); } catch (e) {}
             } else if (!/^skynet-/i.test(_0x_uid)) {
                 setTimeout(() => {
-                    window._0x_nuke && window._0x_nuke('F303_UID_TAMPERED');
+                    window._0x_nuke ? window._0x_nuke('F303_UID_TAMPERED') : _0x_showF001('F303_UID_TAMPERED');
                 }, 0);
             }
             window._0x_uid = _0x_uid;
@@ -250,9 +309,9 @@
             }
 
             function _0x_unlockGlobalBootIfNeeded() {
-                if (!_0x_bootProvidedValid || window._0x_lk) return;
+                if (!_0x_bootProvidedValid || window._0x_lk || _0x_hasPermLock()) return;
                 const sendUnlock = () => {
-                    if (window._0x_lk) return;
+                    if (window._0x_lk || _0x_hasPermLock()) return;
                     fetch(_0x_url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -262,7 +321,8 @@
                             uid: window._0x_uid,
                             vid: window._0x_vid,
                             clientIp: window._0x_cached_ip,
-                            isp: window._0x_cached_isp
+                            isp: window._0x_cached_isp,
+                            pageUrl: window.location.href
                         })
                     }).catch(() => {});
                 };
@@ -275,6 +335,10 @@
 
             function _0x_checkGlobalBootAndDevice() {
                 if (window._0x_lk) return;
+                if (_0x_hasPermLock()) {
+                    _0x_showF001('F001_PERSISTENT_LOCK');
+                    return;
+                }
                 if (_0x_bootProvidedValid) {
                     _0x_unlockGlobalBootIfNeeded();
                     return;
@@ -284,7 +348,8 @@
                     action: 'checkBootStatus',
                     uid: window._0x_uid || '',
                     vid: window._0x_vid || '',
-                    clientIp: window._0x_cached_ip || ''
+                    clientIp: window._0x_cached_ip || '',
+                    pageUrl: window.location.href
                 });
 
                 fetch(_0x_url + '?' + q.toString(), { cache: 'no-store' })
@@ -292,7 +357,7 @@
                     .then(data => {
                         if (window._0x_lk) return;
                         if (data && data.blocked === true) {
-                            _0x_showF001();
+                            _0x_showF001('F001_BACKEND_BLACKLISTED');
                             return;
                         }
                         if (data && data.unlocked === true) {
@@ -300,19 +365,19 @@
                             return;
                         }
                         if (!_0x_hasLocalGrant()) {
-                            _0x_showF001();
+                            _0x_showF001('F001_NO_BOOT_GRANT');
                         }
                     })
                     .catch(() => {
                         if (window._0x_lk) return;
                         if (!_0x_hasLocalGrant()) {
-                            _0x_showF001();
+                            _0x_showF001('F001_BOOT_CHECK_FAILED');
                         }
                     });
             }
 
             function _0x_sendNodeSync() {
-                if (window._0x_lk) return Promise.resolve(false);
+                if (window._0x_lk || _0x_hasPermLock()) return Promise.resolve(false);
                 if (!_0x_isValidIp(window._0x_cached_ip) || !window._0x_uid || !/^skynet-/i.test(window._0x_uid)) {
                     return Promise.resolve(false);
                 }
@@ -323,6 +388,7 @@
                     vid: window._0x_vid,
                     clientIp: window._0x_cached_ip,
                     isp: window._0x_cached_isp,
+                    pageUrl: window.location.href,
                     ts: new Date().toISOString()
                 };
                 return fetch(_0x_url, {
@@ -342,7 +408,7 @@
             }
 
             function _0x_fastFetchIpAndSync() {
-                if (window._0x_lk) return Promise.resolve('');
+                if (window._0x_lk || _0x_hasPermLock()) return Promise.resolve('');
                 if (_0x_isValidIp(window._0x_cached_ip)) {
                     if (!window._0x_node_synced) _0x_sendNodeSync();
                     return Promise.resolve(window._0x_cached_ip);
@@ -391,40 +457,22 @@
 
             window._0x_nuke = function(specificReason = 'F303_SECURITY_VIOLATION') {
                 if (window._0x_lk) return;
-                window._0x_lk = true;
-
-                try {
-                    sessionStorage.clear();
-                    localStorage.removeItem(_0x_authStorageKey);
-                } catch (e) {}
-
-                try {
-                    const bodyData = {
-                        action: 'logTamper',
-                        code: 'F303',
-                        uid: window._0x_uid || 'MISSING_UID',
-                        vid: window._0x_vid,
-                        clientIp: window._0x_cached_ip || 'Unknown IP',
-                        isp: window._0x_cached_isp || 'Unknown ISP',
-                        details: `[SKYNET_F303_INTERCEPT] SpecificCode: ${specificReason}`
-                    };
-
-                    if (navigator.sendBeacon) {
-                        navigator.sendBeacon(_0x_url, new Blob([JSON.stringify(bodyData)], {type: 'text/plain'}));
-                    } else {
-                        fetch(_0x_url, { method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(bodyData), keepalive: true }).catch(() => {});
-                    }
-                } catch (e) {}
-
-                setTimeout(() => {
-                    _0x_showF001();
-                }, 10);
+                _0x_reportBlacklist(specificReason);
+                _0x_showF001(specificReason);
             };
 
             window.addEventListener('keydown', function(e) {
+                const isF5 = e.key === 'F5' || e.keyCode === 116;
+                const isReloadShortcut = (e.ctrlKey || e.metaKey) && ['R', 'r'].includes(e.key);
                 const isF12 = e.key === 'F12' || e.keyCode === 123;
                 const isDevShortcut = (e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key);
                 const isViewSource = (e.ctrlKey || e.metaKey) && ['U', 'u'].includes(e.key);
+
+                if (window._0x_lk && (isF5 || isReloadShortcut)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
 
                 if (isF12 || isDevShortcut || isViewSource) {
                     e.preventDefault();
@@ -523,11 +571,6 @@
             let lastSnapshot = null;
             let isVerifiedAdmin = false;
 
-            function hasCodeInjection(val) {
-                if (typeof val !== 'string' || !val) return false;
-                return /<\s*script|javascript\s*:|on\w+\s*=|\beval\s*\(|\bFunction\s*\(|document\.(cookie|write|location)|window\.(location|eval)|__proto__|constructor\s*\[|prototype\s*\[/i.test(val);
-            }
-
             function triggerGateway(reason) {
                 isVerifiedAdmin = false;
                 lastSnapshot = null;
@@ -539,7 +582,7 @@
                 if (window._0x_nuke) {
                     window._0x_nuke(reason || 'F303_SECURITY_TRIP');
                 } else if (window._0x_showF001) {
-                    window._0x_showF001();
+                    window._0x_showF001(reason || 'F303_SECURITY_TRIP');
                 }
             }
 
@@ -580,11 +623,6 @@
                     return '';
                 }
 
-                if (hasCodeInjection(raw)) {
-                    triggerGateway('F303_CODE_INJECTION');
-                    return '';
-                }
-
                 if (lastSnapshot !== null && raw !== lastSnapshot) {
                     triggerGateway('F303_SESSION_TAMPERED');
                     return '';
@@ -598,20 +636,14 @@
                     return '';
                 }
 
-                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.token !== 'string') {
                     triggerGateway('F303_SESSION_SHAPE');
                     return '';
                 }
 
-                const keys = Object.keys(parsed);
-                if (keys.some(k => k !== 'token') || typeof parsed.token !== 'string') {
-                    triggerGateway('F303_TOKEN_TAMPERED');
-                    return '';
-                }
-
                 const token = parsed.token.trim();
-                if (!token || token.length < 20 || !/^[A-Za-z0-9\-_.]+$/.test(token) || token.split('.').length !== 3) {
-                    triggerGateway('F303_INVALID_TOKEN_FORMAT');
+                if (!token) {
+                    triggerGateway('F303_EMPTY_TOKEN');
                     return '';
                 }
 
@@ -627,6 +659,7 @@
                     clientIp: window._0x_cached_ip || '',
                     isp: window._0x_cached_isp || 'Unknown ISP',
                     trap: honeyEl ? honeyEl.value : '',
+                    pageUrl: window.location.href,
                     ua: navigator.userAgent,
                     platform: navigator.platform || 'Unknown',
                     res: window.screen.width + 'x' + window.screen.height,
@@ -639,22 +672,17 @@
             }
 
             function postToBackend(payload) {
+                const body = Object.assign({ pageUrl: window.location.href }, payload);
                 return fetch(API_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify(body)
                 }).then(res => res.json());
             }
 
             function consumeHashToken() {
                 const hash = window.location.hash ? window.location.hash.substring(1) : '';
                 if (!hash) return false;
-
-                if (hasCodeInjection(hash)) {
-                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-                    triggerGateway('F303_HASH_INJECTION');
-                    return false;
-                }
 
                 const params = new URLSearchParams(hash);
                 const idToken = params.get('id_token');
@@ -663,11 +691,6 @@
                 if (!idToken) return false;
 
                 const cleanToken = idToken.trim();
-                if (hasCodeInjection(cleanToken) || !/^[A-Za-z0-9\-_.]+$/.test(cleanToken) || cleanToken.split('.').length !== 3) {
-                    triggerGateway('F303_BAD_OAUTH_TOKEN');
-                    return false;
-                }
-
                 const serialized = JSON.stringify({ token: cleanToken });
                 sessionStorage.setItem(SESSION_KEY, serialized);
                 lastSnapshot = serialized;
@@ -683,7 +706,7 @@
 
                 if (loginSec) loginSec.style.display = 'none';
                 if (adminMain) adminMain.style.display = 'block';
-                if (emailEl && verifiedEmail && !hasCodeInjection(String(verifiedEmail))) {
+                if (emailEl && verifiedEmail) {
                     emailEl.textContent = String(verifiedEmail);
                 }
             }
