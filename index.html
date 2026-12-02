@@ -541,11 +541,22 @@
             const _ep = _g.ep || _c([104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109,47,109,97,99,114,111,115,47,115,47,65,75,102,121,99,98,122,88,90,77,81,54,56,79,77,52,115,81,57,103,103,113,45,56,110,118,119,100,80,103,48,87,106,48,103,81,45,79,84,105,115,79,102,73,77,52,55,74,56,82,113,103,45,97,119,99,99,79,72,115,122,109,70,118,98,72,74,90,117,77,86,110,47,101,120,101,99]);
             const _cl = _c([52,51,52,48,54,55,55,56,56,53,49,57,45,54,115,54,114,48,49,102,104,104,116,110,50,100,53,50,48,48,104,109,117,50,97,113,115,104,57,118,54,100,116,111,104,46,97,112,112,115,46,103,111,111,103,108,101,117,115,101,114,99,111,110,116,101,110,116,46,99,111,109]);
             const _sk = _c([116,115,115,99,95,97,100,109,105,110,95,97,117,116,104]);
+            const _mg = _c([116,115,115,99,95,111,97,117,116,104,95,116,107]);
 
             let _ok = false;
+            let _pw = null;
+            let _pi = null;
 
             function _x0() {
                 try { sessionStorage.removeItem(_sk); } catch (_) {}
+            }
+
+            function _x8() {
+                if (_pi) {
+                    clearInterval(_pi);
+                    _pi = null;
+                }
+                _pw = null;
             }
 
             function _x9(_b) {
@@ -555,8 +566,20 @@
                 if (_gt) _gt.textContent = _b ? '\u767b\u5165\u4e2d...' : '\u4f7f\u7528 Google \u5e33\u865f\u767b\u5165';
             }
 
+            function _x7(_tk) {
+                const _clT = String(_tk || '').trim();
+                if (!_clT) return false;
+                try {
+                    sessionStorage.setItem(_sk, JSON.stringify({ token: _clT }));
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+
             function _m1() {
                 _ok = false;
+                _x8();
                 const _am = _d.getElementById(_c([97,100,109,105,110,77,97,105,110,83,101,99,116,105,111,110]));
                 const _ls = _d.getElementById(_c([108,111,103,105,110,83,101,99,116,105,111,110]));
                 const _em = _d.getElementById(_c([97,100,109,105,110,76,111,103,103,101,100,69,109,97,105,108]));
@@ -602,13 +625,16 @@
                 const _tk = _pm.get(_c([105,100,95,116,111,107,101,110]));
                 _w.history.replaceState(null, '', _w.location.pathname + _w.location.search);
                 if (!_tk) return false;
-                try {
-                    sessionStorage.setItem(_sk, JSON.stringify({ token: String(_tk).trim() }));
-                    _x9(true);
+
+                if (_w.opener && !_w.opener.closed) {
+                    try {
+                        _w.opener.postMessage({ type: _mg, token: String(_tk).trim() }, _w.location.origin);
+                    } catch (_) {}
+                    try { _w.close(); } catch (_) {}
                     return true;
-                } catch (_) {
-                    return false;
                 }
+
+                return _x7(_tk);
             }
 
             function _m5(_em) {
@@ -620,6 +646,7 @@
                     return;
                 }
                 _ok = true;
+                _x8();
                 _x9(false);
                 const _ls = _d.getElementById(_c([108,111,103,105,110,83,101,99,116,105,111,110]));
                 const _am = _d.getElementById(_c([97,100,109,105,110,77,97,105,110,83,101,99,116,105,111,110]));
@@ -731,14 +758,53 @@
                 if (typeof _w._0x_fastFetchIpAndSync === 'function') _w._0x_fastFetchIpAndSync();
                 const _ru = _w.location.origin + _w.location.pathname;
                 const _nn = Date.now() + '_' + Math.random().toString(36).substring(2, 10);
-                _w.location.href = _c([104,116,116,112,115,58,47,47,97,99,99,111,117,110,116,115,46,103,111,111,103,108,101,46,99,111,109,47,111,47,111,97,117,116,104,50,47,118,50,47,97,117,116,104,63]) +
+                const _au = _c([104,116,116,112,115,58,47,47,97,99,99,111,117,110,116,115,46,103,111,111,103,108,101,46,99,111,109,47,111,47,111,97,117,116,104,50,47,118,50,47,97,117,116,104,63]) +
                     `client_id=${encodeURIComponent(_cl)}` +
                     `&redirect_uri=${encodeURIComponent(_ru)}` +
                     `&response_type=${_c([105,100,95,116,111,107,101,110])}` +
                     `&scope=${encodeURIComponent(_c([111,112,101,110,105,100,32,101,109,97,105,108,32,112,114,111,102,105,108,101]))}` +
                     `&nonce=${encodeURIComponent(_nn)}` +
                     `&prompt=${_c([115,101,108,101,99,116,95,97,99,99,111,117,110,116])}`;
+
+                const _wW = 500, _wH = 620;
+                const _l = Math.max(0, ((_w.screenX || _w.screenLeft || 0) + ((_w.outerWidth || _w.innerWidth || 1024) - _wW) / 2));
+                const _t = Math.max(0, ((_w.screenY || _w.screenTop || 0) + ((_w.outerHeight || _w.innerHeight || 768) - _wH) / 2));
+
+                _x8();
+                _pw = _w.open(_au, _c([116,115,115,99,95,103,111,111,103,108,101,95,112,111,112]), `width=${_wW},height=${_wH},left=${_l},top=${_t},resizable=yes,scrollbars=yes`);
+
+                if (!_pw) {
+                    _w.location.href = _au;
+                    return;
+                }
+
+                try { _pw.focus(); } catch (_) {}
+
+                _pi = setInterval(function() {
+                    if (_ok) {
+                        _x8();
+                        return;
+                    }
+                    if (!_pw || _pw.closed) {
+                        _x8();
+                        if (!_m2()) _x9(false);
+                    }
+                }, 400);
             };
+
+            _w.addEventListener('message', function(_ev) {
+                if (_w._0x_lk) return;
+                if (_ev.origin !== _w.location.origin) return;
+                const _dT = _ev.data;
+                if (!_dT || _dT.type !== _mg || !_dT.token) return;
+                _x8();
+                if (_x7(_dT.token)) {
+                    _x9(true);
+                    _w._0x9f3d();
+                } else {
+                    _x9(false);
+                }
+            });
 
             _w._0x1c88 = function() {
                 _ok = false;
