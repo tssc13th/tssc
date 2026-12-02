@@ -348,6 +348,11 @@ body {
     font-size: 0.88rem;
 }
 
+.custom-google-btn:disabled {
+    opacity: 0.85;
+    cursor: wait;
+}
+
 @media screen and (max-width: 768px) {
     .navbar .nav-container {
         display: flex;
