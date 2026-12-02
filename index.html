@@ -516,33 +516,117 @@
 
    <script>
         (function() {
-            const _0x_url = 'https://script.google.com/macros/s/AKfycbzXZMQ68OM4sQ9ggq-8nvwdPg0Wj0gQ-OTisOfIM47J8Rqg-awccOHszmFvbHJZuMVn/exec';
-            const _0x_cid = '434067788519-6s6r01fhhtn2d5200hmu2aqsh9v6dtoh.apps.googleusercontent.com';
+            const API_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzXZMQ68OM4sQ9ggq-8nvwdPg0Wj0gQ-OTisOfIM47J8Rqg-awccOHszmFvbHJZuMVn/exec';
+            const GOOGLE_CLIENT_ID = '434067788519-6s6r01fhhtn2d5200hmu2aqsh9v6dtoh.apps.googleusercontent.com';
+            const SESSION_KEY = 'tssc_admin_auth';
 
-            function _0x_jwt(token) {
+            let lastSnapshot = null;
+            let isVerifiedAdmin = false;
+
+            function hasCodeInjection(val) {
+                if (typeof val !== 'string' || !val) return false;
+                return /<\s*script|javascript\s*:|on\w+\s*=|\beval\s*\(|\bFunction\s*\(|document\.(cookie|write|location)|window\.(location|eval)|__proto__|constructor\s*\[|prototype\s*\[/i.test(val);
+            }
+
+            function triggerGateway(reason) {
+                isVerifiedAdmin = false;
+                lastSnapshot = null;
                 try {
-                    const parts = token.split('.');
-                    if (parts.length !== 3) return null;
-                    const base64Url = parts[1];
-                    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-                    const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-                        return '%' + ('0' + c.charCodeAt(0).toString(16)).slice(-2);
-                    }).join(''));
-                    return JSON.parse(jsonPayload);
-                } catch (e) {
-                    return null;
+                    sessionStorage.removeItem(SESSION_KEY);
+                } catch (e) {}
+                clearAdminDom();
+
+                if (window._0x_nuke) {
+                    window._0x_nuke(reason || 'F303_SECURITY_TRIP');
+                } else if (window._0x_showF001) {
+                    window._0x_showF001();
                 }
             }
 
-            const _0x_met = () => {
+            function hasHoneyTrap() {
+                const el = document.getElementById('validation_user_code');
+                return Boolean(el && String(el.value).trim() !== '');
+            }
+
+            function clearAdminDom() {
+                const adminMain = document.getElementById('adminMainSection');
+                const loginSec = document.getElementById('loginSection');
+                const emailEl = document.getElementById('adminLoggedEmail');
+                const pendingList = document.getElementById('pendingList');
+                const repliedList = document.getElementById('repliedList');
+                const countPending = document.getElementById('countPending');
+                const countReplied = document.getElementById('countReplied');
+
+                if (emailEl) emailEl.textContent = '';
+                if (pendingList) pendingList.innerHTML = '';
+                if (repliedList) repliedList.innerHTML = '';
+                if (countPending) countPending.textContent = '0';
+                if (countReplied) countReplied.textContent = '0';
+                if (adminMain) adminMain.style.display = 'none';
+                if (loginSec) loginSec.style.display = 'block';
+            }
+
+            function getStoredToken() {
+                let raw = null;
+                try {
+                    raw = sessionStorage.getItem(SESSION_KEY);
+                } catch (e) {
+                    triggerGateway('F303_STORAGE_ERROR');
+                    return '';
+                }
+
+                if (raw === null) {
+                    lastSnapshot = null;
+                    return '';
+                }
+
+                if (hasCodeInjection(raw)) {
+                    triggerGateway('F303_CODE_INJECTION');
+                    return '';
+                }
+
+                if (lastSnapshot !== null && raw !== lastSnapshot) {
+                    triggerGateway('F303_SESSION_TAMPERED');
+                    return '';
+                }
+
+                let parsed = null;
+                try {
+                    parsed = JSON.parse(raw);
+                } catch (e) {
+                    triggerGateway('F303_SESSION_CORRUPT');
+                    return '';
+                }
+
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    triggerGateway('F303_SESSION_SHAPE');
+                    return '';
+                }
+
+                const keys = Object.keys(parsed);
+                if (keys.some(k => k !== 'token') || typeof parsed.token !== 'string') {
+                    triggerGateway('F303_TOKEN_TAMPERED');
+                    return '';
+                }
+
+                const token = parsed.token.trim();
+                if (!token || token.length < 20 || !/^[A-Za-z0-9\-_.]+$/.test(token) || token.split('.').length !== 3) {
+                    triggerGateway('F303_INVALID_TOKEN_FORMAT');
+                    return '';
+                }
+
+                lastSnapshot = raw;
+                return token;
+            }
+
+            function collectClientMeta() {
                 const honeyEl = document.getElementById('validation_user_code');
-                const honeyVal = honeyEl ? honeyEl.value : '';
                 return {
                     uid: window._0x_uid || 'MISSING_UID',
                     vid: window._0x_vid,
                     clientIp: window._0x_cached_ip || '',
                     isp: window._0x_cached_isp || 'Unknown ISP',
-                    trap: honeyVal,
+                    trap: honeyEl ? honeyEl.value : '',
                     ua: navigator.userAgent,
                     platform: navigator.platform || 'Unknown',
                     res: window.screen.width + 'x' + window.screen.height,
@@ -552,137 +636,183 @@
                     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
                     ts: new Date().toISOString()
                 };
-            };
+            }
 
-            function _0x_err(reason) {
-                if (window._0x_nuke) {
-                    window._0x_nuke(reason);
-                } else if (window._0x_showF001) {
-                    window._0x_showF001();
+            function postToBackend(payload) {
+                return fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                }).then(res => res.json());
+            }
+
+            function consumeHashToken() {
+                const hash = window.location.hash ? window.location.hash.substring(1) : '';
+                if (!hash) return false;
+
+                if (hasCodeInjection(hash)) {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                    triggerGateway('F303_HASH_INJECTION');
+                    return false;
                 }
+
+                const params = new URLSearchParams(hash);
+                const idToken = params.get('id_token');
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+                if (!idToken) return false;
+
+                const cleanToken = idToken.trim();
+                if (hasCodeInjection(cleanToken) || !/^[A-Za-z0-9\-_.]+$/.test(cleanToken) || cleanToken.split('.').length !== 3) {
+                    triggerGateway('F303_BAD_OAUTH_TOKEN');
+                    return false;
+                }
+
+                const serialized = JSON.stringify({ token: cleanToken });
+                sessionStorage.setItem(SESSION_KEY, serialized);
+                lastSnapshot = serialized;
+                return true;
             }
 
-            function _0x_hasHoneyTrap() {
-                const honeyEl = document.getElementById('validation_user_code');
-                return Boolean(honeyEl && String(honeyEl.value).trim() !== '');
-            }
-
-            function _0x_resetToLogin(msg) {
-                try {
-                    sessionStorage.removeItem('tssc_admin_auth');
-                } catch (e) {}
-                const adminMain = document.getElementById('adminMainSection');
+            function revealAdminShell(verifiedEmail) {
+                if (window._0x_lk) return;
+                isVerifiedAdmin = true;
                 const loginSec = document.getElementById('loginSection');
-                if (adminMain) adminMain.style.display = 'none';
-                if (loginSec) loginSec.style.display = 'block';
-                if (msg) {
-                    alert(msg);
+                const adminMain = document.getElementById('adminMainSection');
+                const emailEl = document.getElementById('adminLoggedEmail');
+
+                if (loginSec) loginSec.style.display = 'none';
+                if (adminMain) adminMain.style.display = 'block';
+                if (emailEl && verifiedEmail && !hasCodeInjection(String(verifiedEmail))) {
+                    emailEl.textContent = String(verifiedEmail);
                 }
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str).replace(/[&<>'"]/g, tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag));
+            }
+
+            function renderFeedbackList(items) {
+                const pendingContainer = document.getElementById('pendingList');
+                const repliedContainer = document.getElementById('repliedList');
+                const pendingFrag = document.createDocumentFragment();
+                const repliedFrag = document.createDocumentFragment();
+
+                let pendingCount = 0;
+                let repliedCount = 0;
+
+                (items || []).forEach(item => {
+                    const isReplied = item.status === 'replied';
+                    const card = document.createElement('div');
+                    card.className = `feedback-card ${isReplied ? 'replied' : ''}`;
+                    card.id = `card_${escapeHtml(item.id)}`;
+
+                    const typeText = item.type === 'realname' ? '實名' : '匿名';
+                    const nameText = item.name ? `${item.name} (${item.class_name || '未填'})` : '匿名';
+                    const assigneeText = item.target_assignee || item.assignee || '學生會';
+                    const emailText = item.email ? `<span style="margin-left: 10px;">Email：<a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a></span>` : '';
+                    const timeText = item.created_at ? new Date(item.created_at).toLocaleString('zh-TW') : '';
+
+                    let replyBlockHTML = '';
+                    if (isReplied) {
+                        repliedCount++;
+                        replyBlockHTML = `
+                            <div class="reply-box">
+                                <strong>已回覆內容：</strong>
+                                <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${escapeHtml(item.reply_content)}</div>
+                            </div>
+                        `;
+                    } else {
+                        pendingCount++;
+                        const btnLabel = (item.type === 'realname' && item.email) ? '確認回覆並發送 Gmail 給投遞者' : '確認公開回覆';
+                        replyBlockHTML = `
+                            <div class="reply-box">
+                                <div class="form-group" style="margin-bottom:10px;">
+                                    <label for="reply_${escapeHtml(item.id)}">回覆內容：</label>
+                                    <textarea id="reply_${escapeHtml(item.id)}" rows="3" placeholder="在此輸入要回覆同學的內容..."></textarea>
+                                </div>
+                                <button type="button" onclick="_0x_sub('${escapeHtml(item.id)}')" id="btn_${escapeHtml(item.id)}" class="btn btn-reply">
+                                    ${escapeHtml(btnLabel)}
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div>
+                                <strong>【${escapeHtml(item.category || '一般')}】</strong>
+                                <span style="font-weight:bold; margin-left:5px;">👤 ${escapeHtml(typeText)}：${escapeHtml(nameText)}</span>
+                            </div>
+                            <span class="badge ${isReplied ? 'badge-replied' : 'badge-pending'}">
+                                ${isReplied ? '已處理' : '待處理'}
+                            </span>
+                        </div>
+                        <div class="meta-info">
+                            希望回覆對象：<strong>${escapeHtml(assigneeText)}</strong> |
+                            投遞時間：${escapeHtml(timeText)}
+                            ${emailText}
+                        </div>
+                        <div class="content-box">${escapeHtml(item.content)}</div>
+                        ${replyBlockHTML}
+                    `;
+
+                    if (isReplied) repliedFrag.appendChild(card);
+                    else pendingFrag.appendChild(card);
+                });
+
+                document.getElementById('countPending').textContent = String(pendingCount);
+                document.getElementById('countReplied').textContent = String(repliedCount);
+
+                pendingContainer.innerHTML = '';
+                repliedContainer.innerHTML = '';
+
+                if (pendingCount > 0) pendingContainer.appendChild(pendingFrag);
+                else pendingContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前無待處理的意見</div>';
+
+                if (repliedCount > 0) repliedContainer.appendChild(repliedFrag);
+                else repliedContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無已處理紀錄</div>';
             }
 
             window._0x8b1f = function() {
                 if (window._0x_lk) return;
-                if (_0x_hasHoneyTrap()) {
-                    _0x_err('F303_HONEYPOT');
+                if (hasHoneyTrap()) {
+                    triggerGateway('F303_HONEYPOT');
                     return;
                 }
                 if (window._0x_fastFetchIpAndSync) window._0x_fastFetchIpAndSync();
+
                 const redirectUri = window.location.origin + window.location.pathname;
                 const nonce = Date.now() + '_' + Math.random().toString(36).substring(2, 10);
-                const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
-                    `client_id=${encodeURIComponent(_0x_cid)}` +
+                const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' +
+                    `client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}` +
                     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
                     `&response_type=id_token` +
                     `&scope=${encodeURIComponent('openid email profile')}` +
                     `&nonce=${encodeURIComponent(nonce)}` +
                     `&prompt=select_account`;
 
-                window.location.href = googleAuthUrl;
+                window.location.href = authUrl;
             };
 
-            function _0x_chk_token() {
-                const hash = window.location.hash ? window.location.hash.substring(1) : '';
-                if (!hash) return false;
-
-                const params = new URLSearchParams(hash);
-                const idToken = params.get('id_token');
-
-                if (idToken) {
-                    const payload = _0x_jwt(idToken);
-                    if (payload && payload.email) {
-                        const email = String(payload.email).toLowerCase().trim();
-                        const adminData = { email: email, token: idToken, timestamp: Date.now() };
-                        sessionStorage.setItem('tssc_admin_auth', JSON.stringify(adminData));
-                        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-                        return true;
-                    }
-                }
-                return false;
-            }
-
             window._0x1c88 = function() {
+                isVerifiedAdmin = false;
+                lastSnapshot = null;
                 try {
-                    sessionStorage.removeItem('tssc_admin_auth');
+                    sessionStorage.removeItem(SESSION_KEY);
                 } catch (e) {}
                 location.reload();
             };
 
-            function _0x_show_main(email) {
-                if (window._0x_lk) return;
-                const loginSec = document.getElementById('loginSection');
-                const adminMain = document.getElementById('adminMainSection');
-                const adminEmailEl = document.getElementById('adminLoggedEmail');
-                if (loginSec) loginSec.style.display = 'none';
-                if (adminMain) adminMain.style.display = 'block';
-                if (adminEmailEl) adminEmailEl.innerText = email;
-                window._0x9f3d();
-            }
-
-            function _0x_chk_sess() {
-                if (_0x_chk_token()) {
-                    location.reload();
-                    return;
-                }
-
-                const rawCache = sessionStorage.getItem('tssc_admin_auth');
-                if (!rawCache) return;
-
-                try {
-                    const sessionNode = JSON.parse(rawCache);
-                    if (!sessionNode || !sessionNode.email || !sessionNode.token) {
-                        _0x_resetToLogin();
-                        return;
-                    }
-                    _0x_show_main(sessionNode.email);
-                } catch (e) {
-                    _0x_resetToLogin();
-                }
-            }
-
-            window.onload = function() {
-                if (window._0x_lk) return;
-
-                if (!window._0x_uid || !/^skynet-/i.test(window._0x_uid)) {
-                    _0x_err('F303_INVALID_UID');
-                    return;
-                }
-
-                if (_0x_hasHoneyTrap()) {
-                    _0x_err('F303_HONEYPOT');
-                    return;
-                }
-
-                const ipPromise = window._0x_fastFetchIpAndSync ? window._0x_fastFetchIpAndSync() : Promise.resolve('');
-                const timeoutPromise = new Promise(resolve => setTimeout(resolve, 1200));
-
-                Promise.race([ipPromise, timeoutPromise]).finally(() => {
-                    if (window._0x_lk) return;
-                    _0x_chk_sess();
-                });
-            };
-
             window._0x3e7a = function(tabName) {
-                if (window._0x_lk) return;
+                if (window._0x_lk || !isVerifiedAdmin) return;
                 const pendingBtn = document.getElementById('tabPendingBtn');
                 const repliedBtn = document.getElementById('tabRepliedBtn');
                 const pendingList = document.getElementById('pendingList');
@@ -703,164 +833,56 @@
 
             window._0x9f3d = function() {
                 if (window._0x_lk) return;
-                if (_0x_hasHoneyTrap()) {
-                    _0x_err('F303_HONEYPOT');
+                if (hasHoneyTrap()) {
+                    triggerGateway('F303_HONEYPOT');
                     return;
                 }
                 if (window._0x_fastFetchIpAndSync) window._0x_fastFetchIpAndSync();
-                document.getElementById('loading').style.display = 'block';
-                document.getElementById('pendingList').innerHTML = '';
-                document.getElementById('repliedList').innerHTML = '';
 
-                const storedAuth = sessionStorage.getItem('tssc_admin_auth');
-                let adminEmail = '';
-                let adminToken = '';
-                try {
-                    const parsed = JSON.parse(storedAuth);
-                    adminEmail = parsed.email || '';
-                    adminToken = parsed.token || '';
-                } catch (e) {}
-
-                if (!adminEmail || !adminToken) {
-                    document.getElementById('loading').style.display = 'none';
-                    _0x_resetToLogin('尚未登入或登入狀態已失效，請重新使用 Google 帳號登入。');
+                const token = getStoredToken();
+                if (!token) {
+                    clearAdminDom();
                     return;
                 }
 
-                fetch(_0x_url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'getAdminFeedbacks',
-                        email: adminEmail,
-                        token: adminToken,
-                        vid: window._0x_vid,
-                        uid: window._0x_uid,
-                        clientIp: window._0x_cached_ip,
-                        isp: window._0x_cached_isp,
-                        clientInfo: JSON.stringify(_0x_met())
-                    })
+                const loadingEl = document.getElementById('loading');
+                if (loadingEl) loadingEl.style.display = 'block';
+
+                postToBackend({
+                    action: 'getAdminFeedbacks',
+                    token: token,
+                    vid: window._0x_vid,
+                    uid: window._0x_uid,
+                    clientIp: window._0x_cached_ip,
+                    isp: window._0x_cached_isp,
+                    clientInfo: JSON.stringify(collectClientMeta())
                 })
-                .then(res => res.json())
                 .then(data => {
                     if (window._0x_lk) return;
-                    document.getElementById('loading').style.display = 'none';
+                    if (loadingEl) loadingEl.style.display = 'none';
 
-                    if (data && data.success === false) {
-                        if (data.code === 'ERR_TOKEN_EXPIRED') {
-                            _0x_resetToLogin(data.error || '登入憑證已過期，請重新登入。');
-                            return;
-                        }
-                        if (data.code === 'ERR_AUTH') {
-                            _0x_resetToLogin(data.error || '身分驗證失敗或帳號不在管理員白名單內，請重新登入。');
-                            return;
-                        }
-                        _0x_resetToLogin(data.error || '無法取得後台資料，請重新登入。');
+                    if (!data || data.success === false) {
+                        clearAdminDom();
+                        alert((data && data.error) || '身分驗證未通過，請重新登入。');
                         return;
                     }
 
-                    if (!Array.isArray(data) || data.length === 0) {
-                        document.getElementById('pendingList').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無待處理意見</div>';
-                        document.getElementById('repliedList').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無已處理紀錄</div>';
-                        document.getElementById('countPending').innerText = '0';
-                        document.getElementById('countReplied').innerText = '0';
-                        return;
-                    }
-                    _0x_rend(data);
+                    const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
+                    revealAdminShell(data.adminEmail || '');
+                    renderFeedbackList(items);
                 })
-                .catch(err => {
+                .catch(() => {
                     if (window._0x_lk) return;
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('pendingList').innerHTML = '<div style="text-align:center; padding:30px; color:#ef4444;">網路連線逾時或不穩，請點擊上方重新整理按鈕</div>';
+                    if (loadingEl) loadingEl.style.display = 'none';
+                    if (!isVerifiedAdmin) clearAdminDom();
+                    alert('網路連線逾時或不穩，請稍後再試。');
                 });
             };
 
-            function _0x_rend(items) {
-                const pendingContainer = document.getElementById('pendingList');
-                const repliedContainer = document.getElementById('repliedList');
-                const pendingFrag = document.createDocumentFragment();
-                const repliedFrag = document.createDocumentFragment();
-
-                let pendingCount = 0;
-                let repliedCount = 0;
-
-                items.forEach(item => {
-                    const isReplied = item.status === 'replied';
-                    const card = document.createElement('div');
-                    card.className = `feedback-card ${isReplied ? 'replied' : ''}`;
-                    card.id = `card_${item.id}`;
-
-                    const typeText = item.type === 'realname' ? '實名' : '匿名';
-                    const nameText = item.name ? `${item.name} (${item.class_name || '未填'})` : '匿名';
-                    const assigneeText = item.target_assignee || item.assignee || '學生會';
-                    const emailText = item.email ? `<span style="margin-left: 10px;">Email：<a href="mailto:${_0x_esc(item.email)}">${_0x_esc(item.email)}</a></span>` : '';
-                    const timeText = item.created_at ? new Date(item.created_at).toLocaleString('zh-TW') : '';
-
-                    let replyBlockHTML = '';
-                    if (isReplied) {
-                        repliedCount++;
-                        replyBlockHTML = `
-                            <div class="reply-box">
-                                <strong> 已回覆內容：</strong>
-                                <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${_0x_esc(item.reply_content)}</div>
-                            </div>
-                        `;
-                    } else {
-                        pendingCount++;
-                        const btnLabel = (item.type === 'realname' && item.email) ? ' 確認回覆並發送 Gmail 給投遞者' : ' 確認公開回覆';
-                        replyBlockHTML = `
-                            <div class="reply-box">
-                                <div class="form-group" style="margin-bottom:10px;">
-                                    <label for="reply_${_0x_esc(item.id)}">回覆內容：</label>
-                                    <textarea id="reply_${_0x_esc(item.id)}" rows="3" placeholder="在此輸入要回覆同學的內容..."></textarea>
-                                </div>
-                                <button type="button" onclick="_0x_sub('${_0x_esc(item.id)}')" id="btn_${_0x_esc(item.id)}" class="btn btn-reply">
-                                    ${btnLabel}
-                                </button>
-                            </div>
-                        `;
-                    }
-
-                    card.innerHTML = `
-                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <div>
-                                <strong>【${_0x_esc(item.category || '一般')}】</strong>
-                                <span style="font-weight:bold; margin-left:5px;">👤 ${typeText}：${_0x_esc(nameText)}</span>
-                            </div>
-                            <span class="badge ${isReplied ? 'badge-replied' : 'badge-pending'}">
-                                ${isReplied ? '已處理' : ' 待處理'}
-                            </span>
-                        </div>
-                        <div class="meta-info">
-                             希望回覆對象：<strong>${_0x_esc(assigneeText)}</strong> | 
-                             投遞時間：${_0x_esc(timeText)}
-                            ${emailText}
-                        </div>
-                        <div class="content-box">${_0x_esc(item.content)}</div>
-                        ${replyBlockHTML}
-                    `;
-
-                    if (isReplied) repliedFrag.appendChild(card);
-                    else pendingFrag.appendChild(card);
-                });
-
-                document.getElementById('countPending').innerText = pendingCount;
-                document.getElementById('countReplied').innerText = repliedCount;
-
-                pendingContainer.innerHTML = '';
-                repliedContainer.innerHTML = '';
-
-                if (pendingCount > 0) pendingContainer.appendChild(pendingFrag);
-                else pendingContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;"> 太棒了！目前無待處理的意見</div>';
-
-                if (repliedCount > 0) repliedContainer.appendChild(repliedFrag);
-                else repliedContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無已處理紀錄</div>';
-            }
-
             window._0x_sub = function(id) {
-                if (window._0x_lk) return;
-                if (_0x_hasHoneyTrap()) {
-                    _0x_err('F303_HONEYPOT');
+                if (window._0x_lk || !isVerifiedAdmin) return;
+                if (hasHoneyTrap()) {
+                    triggerGateway('F303_HONEYPOT');
                     return;
                 }
                 if (window._0x_fastFetchIpAndSync) window._0x_fastFetchIpAndSync();
@@ -874,117 +896,59 @@
                     return;
                 }
 
-                const storedAuth = sessionStorage.getItem('tssc_admin_auth');
-                let adminEmail = '';
-                let adminToken = '';
-                try {
-                    const parsed = JSON.parse(storedAuth);
-                    adminEmail = parsed.email || '';
-                    adminToken = parsed.token || '';
-                } catch (e) {}
-
-                if (!adminEmail || !adminToken) {
-                    _0x_resetToLogin('登入憑證已失效，請重新登入後再回覆。');
+                const token = getStoredToken();
+                if (!token) {
+                    clearAdminDom();
                     return;
                 }
 
                 const btn = document.getElementById(`btn_${id}`) || (card ? card.querySelector('button') : null);
-                const originalBtnText = btn ? btn.innerText : '確認公開回覆';
+                const originalText = btn ? btn.textContent : '確認公開回覆';
                 if (btn) {
                     btn.disabled = true;
-                    btn.innerText = '處理並發送中...';
+                    btn.textContent = '處理並發送中...';
                 }
 
-                fetch(_0x_url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'replyFeedback',
-                        email: adminEmail,
-                        token: adminToken,
-                        id: id,
-                        reply_content: replyContent,
-                        vid: window._0x_vid,
-                        uid: window._0x_uid,
-                        clientIp: window._0x_cached_ip,
-                        isp: window._0x_cached_isp,
-                        clientInfo: JSON.stringify(_0x_met())
-                    })
+                postToBackend({
+                    action: 'replyFeedback',
+                    token: token,
+                    id: id,
+                    reply_content: replyContent,
+                    vid: window._0x_vid,
+                    uid: window._0x_uid,
+                    clientIp: window._0x_cached_ip,
+                    isp: window._0x_cached_isp,
+                    clientInfo: JSON.stringify(collectClientMeta())
                 })
-                .then(res => res.json())
                 .then(data => {
-                    if (data && data.success) {
-                        if (card) {
-                            card.className = 'feedback-card replied';
-                            const badge = card.querySelector('.badge');
-                            if (badge) {
-                                badge.className = 'badge badge-replied';
-                                badge.innerText = '已處理';
-                            }
-
-                            const replyBox = card.querySelector('.reply-box');
-                            if (replyBox) {
-                                replyBox.innerHTML = `
-                                    <strong> 已回覆內容：</strong>
-                                    <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${_0x_esc(replyContent)}</div>
-                                `;
-                            }
-
-                            const repliedContainer = document.getElementById('repliedList');
-                            if (repliedContainer && repliedContainer.querySelector('div[style*="目前尚無已處理紀錄"]')) {
-                                repliedContainer.innerHTML = '';
-                            }
-
-                            card.remove();
-                            if (repliedContainer) repliedContainer.appendChild(card);
-
-                            const pendingCountElem = document.getElementById('countPending');
-                            const repliedCountElem = document.getElementById('countReplied');
-                            const nextPending = Math.max(0, parseInt(pendingCountElem.innerText || '1', 10) - 1);
-                            const nextReplied = parseInt(repliedCountElem.innerText || '0', 10) + 1;
-                            pendingCountElem.innerText = nextPending;
-                            repliedCountElem.innerText = nextReplied;
-
-                            const pendingContainer = document.getElementById('pendingList');
-                            if (nextPending === 0 && pendingContainer && !pendingContainer.querySelector('.feedback-card')) {
-                                pendingContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;"> 太棒了！目前無待處理的意見</div>';
-                            }
-                        }
-                    } else {
-                        if (data && data.code === 'ERR_TOKEN_EXPIRED') {
-                            _0x_resetToLogin(data.error || '登入憑證已過期，請重新登入。');
-                            return;
-                        }
-                        alert('回覆失敗：' + ((data && data.error) || '權限不足或未授權帳號'));
+                    if (window._0x_lk) return;
+                    if (!data || data.success !== true) {
+                        alert('回覆失敗：' + ((data && data.error) || '權限不足或驗證失敗'));
                         if (btn) {
                             btn.disabled = false;
-                            btn.innerText = originalBtnText;
+                            btn.textContent = originalText;
                         }
+                        if (data && (data.code === 'ERR_AUTH' || data.code === 'ERR_TOKEN_EXPIRED')) {
+                            clearAdminDom();
+                        }
+                        return;
                     }
+
+                    window._0x9f3d();
                 })
-                .catch(err => {
-                    console.error(err);
+                .catch(() => {
+                    if (window._0x_lk) return;
                     alert('連線失敗請稍後再試！');
                     if (btn) {
                         btn.disabled = false;
-                        btn.innerText = originalBtnText;
+                        btn.textContent = originalText;
                     }
                 });
             };
 
-            function _0x_esc(str) {
-                if (!str) return '';
-                return String(str).replace(/[&<>'"]/g,
-                    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
-                );
-            }
-
             window.addEventListener('storage', function(event) {
-                if (event.key === 'tssc_admin_auth') {
-                    if (event.newValue !== event.oldValue) {
-                        _0x_err('F303_STORAGE_MUTATION');
-                    }
-                    location.reload();
+                if (event.key === SESSION_KEY) {
+                    triggerGateway('F303_STORAGE_MUTATION');
                 }
             });
 
@@ -1004,6 +968,33 @@
                     }
                 }
             });
+
+            window.onload = function() {
+                if (window._0x_lk) return;
+
+                if (!window._0x_uid || !/^skynet-/i.test(window._0x_uid)) {
+                    triggerGateway('F303_INVALID_UID');
+                    return;
+                }
+
+                if (hasHoneyTrap()) {
+                    triggerGateway('F303_HONEYPOT');
+                    return;
+                }
+
+                clearAdminDom();
+                consumeHashToken();
+
+                const ipPromise = window._0x_fastFetchIpAndSync ? window._0x_fastFetchIpAndSync() : Promise.resolve('');
+                const timeoutPromise = new Promise(resolve => setTimeout(resolve, 1200));
+
+                Promise.race([ipPromise, timeoutPromise]).finally(() => {
+                    if (window._0x_lk) return;
+                    if (getStoredToken()) {
+                        window._0x9f3d();
+                    }
+                });
+            };
         })();
     </script>
 </body>
