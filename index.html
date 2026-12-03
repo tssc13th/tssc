@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="index.css">
 
-   <script>
+  <script>
         (function(_w, _d) {
             const _c = _a => _a.map(_n => String.fromCharCode(_n)).join('');
             const _ep = _c([104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109,47,109,97,99,114,111,115,47,115,47,65,75,102,121,99,98,122,88,90,77,81,54,56,79,77,52,115,81,57,103,103,113,45,56,110,118,119,100,80,103,48,87,106,48,103,81,45,79,84,105,115,79,102,73,77,52,55,74,56,82,113,103,45,97,119,99,99,79,72,115,122,109,70,118,98,72,74,90,117,77,86,110,47,101,120,101,99]);
@@ -29,6 +29,148 @@
 
             let _ob = null;
             let _f001SweepTimer = null;
+
+            function _hashText(_str) {
+                let _hs = 0x811c9dc5;
+                for (let _i = 0; _i < _str.length; _i++) {
+                    _hs ^= _str.charCodeAt(_i);
+                    _hs = Math.imul(_hs, 0x01000193);
+                }
+                return (_hs >>> 0).toString(16).toUpperCase().padStart(8, '0');
+            }
+
+            function _collectDeviceFingerprintProfile() {
+                let _canvasHash = 'N/A';
+                let _glRenderer = 'UnknownGPU';
+                try {
+                    const _cv = _d.createElement('canvas');
+                    const _ct = _cv.getContext('2d');
+                    _cv.width = 200;
+                    _cv.height = 50;
+                    if (_ct) {
+                        _ct.textBaseline = 'top';
+                        _ct.font = "14px 'Arial'";
+                        _ct.fillStyle = '#f60';
+                        _ct.fillRect(10, 10, 100, 30);
+                        _ct.fillStyle = '#069';
+                        _ct.fillText('SKYNET-HW-ID', 2, 15);
+                        const _cd = _cv.toDataURL();
+                        _canvasHash = _hashText(_cd.slice(-128));
+                    }
+                    try {
+                        const _g2 = _cv.getContext('webgl') || _cv.getContext('experimental-webgl');
+                        if (_g2) {
+                            const _di = _g2.getExtension('WEBGL_debug_renderer_info');
+                            if (_di) {
+                                _glRenderer = String(_g2.getParameter(_di.UNMASKED_RENDERER_WEBGL) || 'UnknownGPU');
+                            }
+                        }
+                    } catch (_) {}
+                } catch (_) {}
+
+                const _sw = (_w.screen && _w.screen.width) || 0;
+                const _sh = (_w.screen && _w.screen.height) || 0;
+                const _cdDepth = (_w.screen && _w.screen.colorDepth) || 24;
+                const _dpr = _w.devicePixelRatio || 1;
+                const _res = (_sw && _sh) ? `${_sw}x${_sh}@${_dpr}x(${_cdDepth}b)` : 'UnknownRes';
+                const _cpu = navigator.hardwareConcurrency || 'N/A';
+                const _ram = navigator.deviceMemory || 'N/A';
+                const _platform = navigator.platform || 'UnknownPlatform';
+                const _tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'N/A';
+                const _lang = navigator.language || (Array.isArray(navigator.languages) && navigator.languages[0]) || 'N/A';
+                const _touch = (typeof navigator.maxTouchPoints === 'number') ? navigator.maxTouchPoints : (('ontouchstart' in _w) ? 1 : 0);
+                const _ua = navigator.userAgent || 'UnknownUA';
+
+                const _rawFp = [
+                    _res,
+                    _cpu,
+                    _ram,
+                    _platform,
+                    _tz,
+                    _lang,
+                    _touch,
+                    _canvasHash,
+                    _glRenderer,
+                    _ua
+                ].join('||');
+
+                const _fp = 'SKYNET-FP-' + _hashText(_rawFp);
+
+                return {
+                    fingerprint: _fp,
+                    info: {
+                        fingerprint: _fp,
+                        ua: _ua,
+                        platform: _platform,
+                        res: _res,
+                        display: `${_sw}x${_sh}`,
+                        cpu: _cpu,
+                        ram: _ram,
+                        tz: _tz,
+                        lang: _lang,
+                        touch: _touch,
+                        canvas: _canvasHash,
+                        webgl: _glRenderer
+                    }
+                };
+            }
+
+            let _fpProfile = null;
+            try {
+                _fpProfile = _collectDeviceFingerprintProfile();
+            } catch (_) {
+                _fpProfile = {
+                    fingerprint: 'SKYNET-FP-' + _hashText(String(Date.now())),
+                    info: { fingerprint: '' }
+                };
+            }
+
+            let _fp = '';
+            try {
+                _fp = _fpProfile.fingerprint || sessionStorage.getItem(_fk) || localStorage.getItem(_fk) || '';
+                if (_fp) {
+                    sessionStorage.setItem(_fk, _fp);
+                    localStorage.setItem(_fk, _fp);
+                }
+            } catch (_) {}
+            _w._0x_fp = _fp;
+            _w._0x_clientInfo = _fpProfile.info || {};
+
+            function _deriveUidFromFp(_fpVal) {
+                return 'SKYNET-' + _hashText('DEVICE_UID::' + String(_fpVal || ''));
+            }
+
+            let _uid = '';
+            try { _uid = String(localStorage.getItem(_uk) || '').trim(); } catch (_) {}
+            if (!_uid || !/^skynet-/i.test(_uid)) {
+                _uid = _deriveUidFromFp(_fp);
+                try { localStorage.setItem(_uk, _uid); } catch (_) {}
+            }
+            _w._0x_uid = _uid;
+            _w._0x_clientInfo.uid = _w._0x_uid;
+
+            let _vid = sessionStorage.getItem(_vk);
+            if (!_vid) {
+                _vid = 'VID_' + Date.now() + '_' + Math.random().toString(36).substring(2, 11);
+                try { sessionStorage.setItem(_vk, _vid); } catch (_) {}
+            }
+            _w._0x_vid = _vid;
+            _w._0x_clientInfo.vid = _w._0x_vid;
+
+            _w._0x_cached_ip = '';
+            _w._0x_cached_isp = '';
+            _w._0x_node_ready = false;
+            _w._0x_node_synced = false;
+
+            function _buildClientInfoPayload() {
+                return Object.assign({}, _w._0x_clientInfo || {}, {
+                    uid: _w._0x_uid || '',
+                    vid: _w._0x_vid || '',
+                    fingerprint: _w._0x_fp || '',
+                    clientIp: _w._0x_cached_ip || '',
+                    isp: _w._0x_cached_isp || ''
+                });
+            }
 
             function _a1() {
                 const _t = _c([70,48,48,49,32,83,107,121,110,101,116,32,83,101,99,117,114,105,116,121,32,71,97,116,101,119,97,121]);
@@ -74,11 +216,12 @@
                         reason: _fn,
                         uid: _w._0x_uid || localStorage.getItem(_uk) || '',
                         fingerprint: _w._0x_fp || '',
-                        vid: _w._0x_vid || sessionStorage.getItem(_vk) || _c([78,79,95,86,73,68]),
-                        clientIp: _w._0x_cached_ip || _c([85,110,107,110,111,119,110,32,73,80]),
-                        isp: _w._0x_cached_isp || _c([85,110,107,110,111,119,110,32,73,83,80]),
+                        clientInfo: _buildClientInfoPayload(),
+                        vid: _w._0x_vid || sessionStorage.getItem(_vk) || '',
+                        clientIp: _w._0x_cached_ip || '',
+                        isp: _w._0x_cached_isp || '',
                         pageUrl: _w.location.href,
-                        details: `[${_logTag}] Reason: ${_fn} | BootKeyPresent: ${_bc ? 'YES' : 'NO'}`
+                        details: `[${_logTag}] Reason: ${_fn} | UID: ${_w._0x_uid || 'NONE'} | FP: ${_w._0x_fp || 'NONE'} | IP: ${_w._0x_cached_ip || 'NONE'}`
                     };
                     if (navigator.sendBeacon) {
                         navigator.sendBeacon(_ep, new Blob([JSON.stringify(_bd)], { type: 'text/plain' }));
@@ -183,7 +326,7 @@
                 const _sr = (_nd.getAttribute('src') || '').toLowerCase();
                 if (['chrome-extension://', 'moz-extension://', 'safari-extension://', 'extension://'].some(_p => _sr.includes(_p))) return true;
                 if (_tgN === 'SCRIPT' && _sr && !_sr.startsWith(_og.toLowerCase()) && !_sr.startsWith('/') && !_sr.startsWith('./')) {
-                    const _al = ['https://script.google.com', 'https://script.googleusercontent.com', 'https://accounts.google.com', 'https://api.ipify.org', 'https://ipapi.co'];
+                    const _al = ['https://script.google.com', 'https://script.googleusercontent.com', 'https://accounts.google.com', 'https://api.ipify.org', 'https://ipapi.co', 'https://api.my-ip.io'];
                     if (!_al.some(_d0 => _sr.startsWith(_d0))) return true;
                 }
                 return false;
@@ -234,81 +377,6 @@
                 _ob.observe(_d.documentElement, { childList: true, subtree: true });
             } catch (_) {}
 
-            function _a11() {
-                try {
-                    const _cv = _d.createElement('canvas');
-                    const _ct = _cv.getContext('2d');
-                    _cv.width = 200;
-                    _cv.height = 50;
-                    _ct.textBaseline = 'top';
-                    _ct.font = "14px 'Arial'";
-                    _ct.fillStyle = '#f60';
-                    _ct.fillRect(10, 10, 100, 30);
-                    _ct.fillStyle = '#069';
-                    _ct.fillText('SKYNET-HW-ID', 2, 15);
-                    const _cd = _cv.toDataURL();
-
-                    let _gl = 'unknown';
-                    try {
-                        const _g2 = _cv.getContext('webgl') || _cv.getContext('experimental-webgl');
-                        if (_g2) {
-                            const _di = _g2.getExtension('WEBGL_debug_renderer_info');
-                            if (_di) _gl = _g2.getParameter(_di.UNMASKED_RENDERER_WEBGL);
-                        }
-                    } catch (_) {}
-
-                    const _rs = [
-                        _w.screen.width + 'x' + _w.screen.height + 'x' + _w.screen.colorDepth,
-                        navigator.hardwareConcurrency || '',
-                        navigator.deviceMemory || '',
-                        navigator.platform || '',
-                        Intl.DateTimeFormat().resolvedOptions().timeZone,
-                        _gl,
-                        _cd.slice(-64)
-                    ].join('||');
-
-                    let _hs = 0x811c9dc5;
-                    for (let _i = 0; _i < _rs.length; _i++) {
-                        _hs ^= _rs.charCodeAt(_i);
-                        _hs = Math.imul(_hs, 0x01000193);
-                    }
-                    return 'SKYNET-FP-' + (_hs >>> 0).toString(16).toUpperCase().padStart(8, '0');
-                } catch (_) {
-                    return 'SKYNET-FP-' + (_w.screen.width * _w.screen.height);
-                }
-            }
-
-            let _fp = '';
-            try {
-                _fp = sessionStorage.getItem(_fk) || localStorage.getItem(_fk) || '';
-                if (!_fp) {
-                    _fp = _a11();
-                    try {
-                        sessionStorage.setItem(_fk, _fp);
-                        localStorage.setItem(_fk, _fp);
-                    } catch (_) {}
-                }
-            } catch (_) {
-                _fp = _a11();
-            }
-            _w._0x_fp = _fp;
-
-            let _uid = '';
-            try { _uid = String(localStorage.getItem(_uk) || '').trim(); } catch (_) {}
-            _w._0x_uid = _uid;
-
-            let _vid = sessionStorage.getItem(_vk);
-            if (!_vid) {
-                _vid = 'VID_' + Date.now() + '_' + Math.random().toString(36).substring(2, 11);
-                try { sessionStorage.setItem(_vk, _vid); } catch (_) {}
-            }
-            _w._0x_vid = _vid;
-
-            _w._0x_cached_ip = '';
-            _w._0x_cached_isp = 'Unknown ISP';
-            _w._0x_node_ready = false;
-            _w._0x_node_synced = false;
-
             function _a12(_ip) {
                 if (!_ip || typeof _ip !== 'string') return false;
                 const _s = _ip.trim();
@@ -321,15 +389,13 @@
                 const _cu = String(_iu || '').trim();
                 if (_cu && /^skynet-/i.test(_cu)) {
                     _w._0x_uid = _cu;
+                    if (_w._0x_clientInfo) _w._0x_clientInfo.uid = _cu;
                     try { localStorage.setItem(_uk, _cu); } catch (_) {}
                 }
             }
 
             function _a14() {
                 if (_w._0x_lk || _a2()) return Promise.resolve(false);
-                if (!_a12(_w._0x_cached_ip)) {
-                    return Promise.resolve(false);
-                }
                 _w._0x_node_ready = true;
                 return fetch(_ep, {
                     method: 'POST',
@@ -338,9 +404,10 @@
                         action: _c([115,121,110,99,67,108,105,101,110,116,78,111,100,101]),
                         uid: _w._0x_uid || '',
                         fingerprint: _w._0x_fp || '',
-                        vid: _w._0x_vid,
-                        clientIp: _w._0x_cached_ip,
-                        isp: _w._0x_cached_isp,
+                        clientInfo: _buildClientInfoPayload(),
+                        vid: _w._0x_vid || '',
+                        clientIp: _w._0x_cached_ip || '',
+                        isp: _w._0x_cached_isp || '',
                         pageUrl: _w.location.href,
                         ts: new Date().toISOString()
                     })
@@ -367,7 +434,6 @@
                     .then(_d0 => {
                         if (_d0 && _a12(_d0.ip) && !_a12(_w._0x_cached_ip)) {
                             _w._0x_cached_ip = _d0.ip.trim();
-                            _a14();
                         }
                         return _d0 && _d0.ip ? _d0.ip.trim() : '';
                     })
@@ -376,27 +442,31 @@
                 const _f2 = fetch('https://ipapi.co/json/', { cache: 'no-store' })
                     .then(_r => _r.json())
                     .then(_d0 => {
-                        if (_d0 && _d0.org) _w._0x_cached_isp = String(_d0.org).trim();
+                        if (_d0 && _d0.org && !_w._0x_cached_isp) _w._0x_cached_isp = String(_d0.org).trim();
                         if (_d0 && _a12(_d0.ip) && !_a12(_w._0x_cached_ip)) {
                             _w._0x_cached_ip = _d0.ip.trim();
-                            _a14();
                         }
                         return _d0 && _d0.ip ? _d0.ip.trim() : '';
                     })
                     .catch(() => '');
 
-                const _ipRace = Promise.race([
-                    _f1.then(_i => _i || _f2),
-                    _f2.then(_i => _i || _f1)
-                ]).then(() => {
-                    Promise.allSettled([_f1, _f2]).then(() => {
-                        if (_a12(_w._0x_cached_ip) && !_w._0x_node_synced) _a14();
-                    });
-                    return _w._0x_cached_ip;
-                });
+                const _f3 = fetch('https://api.my-ip.io/v2/ip.json', { cache: 'no-store' })
+                    .then(_r => _r.json())
+                    .then(_d0 => {
+                        const _cand = (_d0 && (_d0.ip || _d0.clientIp)) || '';
+                        if (_a12(_cand) && !_a12(_w._0x_cached_ip)) {
+                            _w._0x_cached_ip = _cand.trim();
+                        }
+                        return _a12(_cand) ? _cand.trim() : '';
+                    })
+                    .catch(() => '');
 
-                const _ipGuard = new Promise(_r => setTimeout(() => _r(_w._0x_cached_ip || ''), 1500));
-                return Promise.race([_ipRace, _ipGuard]);
+                const _allIp = Promise.allSettled([_f1, _f2, _f3]).then(() => _w._0x_cached_ip || '');
+                const _ipGuard = new Promise(_r => setTimeout(() => _r(_w._0x_cached_ip || ''), 5000));
+
+                return Promise.race([_allIp, _ipGuard]).finally(() => {
+                    if (!_w._0x_node_synced) _a14();
+                });
             }
 
             function _a16() {
@@ -415,9 +485,10 @@
                             bootCode: _bc,
                             uid: _w._0x_uid || '',
                             fingerprint: _w._0x_fp || '',
-                            vid: _w._0x_vid,
-                            clientIp: _w._0x_cached_ip,
-                            isp: _w._0x_cached_isp,
+                            clientInfo: _buildClientInfoPayload(),
+                            vid: _w._0x_vid || '',
+                            clientIp: _w._0x_cached_ip || '',
+                            isp: _w._0x_cached_isp || '',
                             pageUrl: _w.location.href
                         })
                     })
