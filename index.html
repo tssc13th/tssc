@@ -377,23 +377,21 @@
                     .then(_r => _r.json())
                     .then(_d0 => {
                         _bc = '';
-                        if (_w._0x_lk) return;
-                        if (_d0 && _d0.blocked === true) {
+                        if (_w._0x_lk || !_d0) return;
+                        if (_d0.blocked === true) {
                             _a6(_c([70,48,48,49,95,66,65,67,75,69,78,68,95,66,76,65,67,75,76,73,83,84,69,68]));
                             return;
                         }
-                        if (_d0 && _d0.success === true && _d0.unlocked === true) {
+                        if (_d0.success === true && _d0.unlocked === true) {
                             _a7();
                             return;
                         }
-                        if (!_a8()) {
+                        if (_d0.success === false && !_a8()) {
                             _a6(_c([70,48,48,49,95,73,78,86,65,76,73,68,95,66,79,79,84,95,67,79,68,69]));
                         }
                     })
                     .catch(() => {
                         _bc = '';
-                        if (_w._0x_lk) return;
-                        if (!_a8()) _a6(_c([70,48,48,49,95,66,79,79,84,95,86,69,82,73,70,89,95,70,65,73,76,69,68]));
                     });
                     return;
                 }
@@ -409,25 +407,24 @@
                 fetch(_ep + '?' + _q.toString(), { cache: 'no-store' })
                     .then(_r => _r.json())
                     .then(_d0 => {
-                        if (_w._0x_lk) return;
-                        if (_d0 && _d0.blocked === true) {
+                        if (_w._0x_lk || !_d0) return;
+                        if (_d0.blocked === true) {
                             _a6(_c([70,48,48,49,95,66,65,67,75,69,78,68,95,66,76,65,67,75,76,73,83,84,69,68]));
                             return;
                         }
-                        if (_d0 && _d0.unlocked === true) {
+                        if (_d0.unlocked === true) {
                             _a7();
                             return;
                         }
-                        try {
-                            sessionStorage.removeItem(_gk);
-                            localStorage.removeItem(_gk);
-                        } catch (_) {}
-                        _a6(_c([70,48,48,49,95,78,79,95,66,79,79,84,95,71,82,65,78,84]));
+                        if (_d0.unlocked === false) {
+                            try {
+                                sessionStorage.removeItem(_gk);
+                                localStorage.removeItem(_gk);
+                            } catch (_) {}
+                            _a6(_c([70,48,48,49,95,78,79,95,66,79,79,84,95,71,82,65,78,84]));
+                        }
                     })
-                    .catch(() => {
-                        if (_w._0x_lk) return;
-                        if (!_a8()) _a6(_c([70,48,48,49,95,66,79,79,84,95,67,72,69,67,75,95,70,65,73,76,69,68]));
-                    });
+                    .catch(() => {});
             }
 
             _w._0x_fastFetchIpAndSync = _a15;
