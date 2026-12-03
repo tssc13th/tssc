@@ -333,6 +333,29 @@
             }
 
             let _bc = '';
+            function _stripBootFromUrl(_usedBoot) {
+                try {
+                    const _u = new URL(_w.location.href);
+                    ['boot', 'key', 'code'].forEach(_k => _u.searchParams.delete(_k));
+                    let _ch = _u.hash || '';
+                    if (_ch) {
+                        const _rawH = _ch.replace(/^#/, '');
+                        const _hp = new URLSearchParams(_rawH);
+                        ['boot', 'key', 'code'].forEach(_k => _hp.delete(_k));
+                        if (_usedBoot && (_rawH === _usedBoot || decodeURIComponent(_rawH) === _usedBoot)) {
+                            _ch = '';
+                        } else {
+                            const _rebuilt = _hp.toString();
+                            _ch = _rebuilt ? '#' + _rebuilt : '';
+                        }
+                    }
+                    const _cu = _u.pathname + (_u.searchParams.toString() ? '?' + _u.searchParams.toString() : '') + _ch;
+                    if (_cu !== (_w.location.pathname + _w.location.search + _w.location.hash)) {
+                        _w.history.replaceState(null, '', _cu);
+                    }
+                } catch (_) {}
+            }
+
             (function _a10() {
                 try {
                     const _q = new URLSearchParams(_w.location.search);
@@ -340,7 +363,7 @@
                     if (!_bc && _w.location.hash) {
                         const _h = _w.location.hash.replace(/^#/, '');
                         const _hp = new URLSearchParams(_h);
-                        _bc = _hp.get('boot') || _hp.get('key') || _hp.get('code') || (_h && !_h.includes('=') && !_h.includes('&') ? _h : '');
+                        _bc = _hp.get('boot') || _hp.get('key') || _hp.get('code') || (_h && !_h.includes('=') && !_h.includes('&') ? decodeURIComponent(_h) : '');
                     }
                     if (!_bc && _w.__SKYNET_BOOT_KEY__) {
                         _bc = String(_w.__SKYNET_BOOT_KEY__);
@@ -348,14 +371,7 @@
                 } catch (_) {}
 
                 try { delete _w.__SKYNET_BOOT_KEY__; } catch (_) { _w.__SKYNET_BOOT_KEY__ = undefined; }
-
-                try {
-                    const _u = new URL(_w.location.href);
-                    ['boot', 'key', 'code'].forEach(_k => _u.searchParams.delete(_k));
-                    const _ch = (_bc && _u.hash === '#' + _bc) ? '' : _u.hash;
-                    const _cu = _u.pathname + (_u.searchParams.toString() ? '?' + _u.searchParams.toString() : '') + _ch;
-                    _w.history.replaceState(null, '', _cu);
-                } catch (_) {}
+                _stripBootFromUrl(_bc);
             })();
 
             try {
@@ -397,20 +413,22 @@
             function _a14() {
                 if (_w._0x_lk || _a2()) return Promise.resolve(false);
                 _w._0x_node_ready = true;
+                const _payload = JSON.stringify({
+                    action: _c([115,121,110,99,67,108,105,101,110,116,78,111,100,101]),
+                    uid: _w._0x_uid || '',
+                    fingerprint: _w._0x_fp || '',
+                    clientInfo: _buildClientInfoPayload(),
+                    vid: _w._0x_vid || '',
+                    clientIp: _w._0x_cached_ip || '',
+                    isp: _w._0x_cached_isp || '',
+                    pageUrl: _w.location.href,
+                    ts: new Date().toISOString()
+                });
                 return fetch(_ep, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: _c([115,121,110,99,67,108,105,101,110,116,78,111,100,101]),
-                        uid: _w._0x_uid || '',
-                        fingerprint: _w._0x_fp || '',
-                        clientInfo: _buildClientInfoPayload(),
-                        vid: _w._0x_vid || '',
-                        clientIp: _w._0x_cached_ip || '',
-                        isp: _w._0x_cached_isp || '',
-                        pageUrl: _w.location.href,
-                        ts: new Date().toISOString()
-                    })
+                    body: _payload,
+                    keepalive: true
                 })
                 .then(_r => _r.json().catch(() => ({})))
                 .then(_d0 => {
@@ -425,47 +443,53 @@
             function _a15() {
                 if (_w._0x_lk || _a2()) return Promise.resolve('');
                 if (_a12(_w._0x_cached_ip)) {
-                    if (!_w._0x_node_synced) _a14();
+                    if (!_w._0x_node_synced) return _a14().then(() => _w._0x_cached_ip);
                     return Promise.resolve(_w._0x_cached_ip);
                 }
 
+                let _syncSent = false;
+                const _triggerSyncOnce = () => {
+                    if (_syncSent) return Promise.resolve(true);
+                    _syncSent = true;
+                    return _a14();
+                };
+
+                const _commitIp = (_rawIp, _rawIsp) => {
+                    const _ip = String(_rawIp || '').trim();
+                    if (_a12(_ip) && !_a12(_w._0x_cached_ip)) {
+                        _w._0x_cached_ip = _ip;
+                        if (_w._0x_clientInfo) _w._0x_clientInfo.clientIp = _ip;
+                    }
+                    if (_rawIsp && !_w._0x_cached_isp) {
+                        _w._0x_cached_isp = String(_rawIsp).trim();
+                        if (_w._0x_clientInfo) _w._0x_clientInfo.isp = _w._0x_cached_isp;
+                    }
+                    if (_a12(_w._0x_cached_ip)) {
+                        _triggerSyncOnce();
+                    }
+                    return _w._0x_cached_ip || '';
+                };
+
                 const _f1 = fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
                     .then(_r => _r.json())
-                    .then(_d0 => {
-                        if (_d0 && _a12(_d0.ip) && !_a12(_w._0x_cached_ip)) {
-                            _w._0x_cached_ip = _d0.ip.trim();
-                        }
-                        return _d0 && _d0.ip ? _d0.ip.trim() : '';
-                    })
+                    .then(_d0 => _commitIp(_d0 && _d0.ip, ''))
                     .catch(() => '');
 
                 const _f2 = fetch('https://ipapi.co/json/', { cache: 'no-store' })
                     .then(_r => _r.json())
-                    .then(_d0 => {
-                        if (_d0 && _d0.org && !_w._0x_cached_isp) _w._0x_cached_isp = String(_d0.org).trim();
-                        if (_d0 && _a12(_d0.ip) && !_a12(_w._0x_cached_ip)) {
-                            _w._0x_cached_ip = _d0.ip.trim();
-                        }
-                        return _d0 && _d0.ip ? _d0.ip.trim() : '';
-                    })
+                    .then(_d0 => _commitIp(_d0 && _d0.ip, _d0 && _d0.org))
                     .catch(() => '');
 
                 const _f3 = fetch('https://api.my-ip.io/v2/ip.json', { cache: 'no-store' })
                     .then(_r => _r.json())
-                    .then(_d0 => {
-                        const _cand = (_d0 && (_d0.ip || _d0.clientIp)) || '';
-                        if (_a12(_cand) && !_a12(_w._0x_cached_ip)) {
-                            _w._0x_cached_ip = _cand.trim();
-                        }
-                        return _a12(_cand) ? _cand.trim() : '';
-                    })
+                    .then(_d0 => _commitIp(_d0 && (_d0.ip || _d0.clientIp), ''))
                     .catch(() => '');
 
                 const _allIp = Promise.allSettled([_f1, _f2, _f3]).then(() => _w._0x_cached_ip || '');
                 const _ipGuard = new Promise(_r => setTimeout(() => _r(_w._0x_cached_ip || ''), 5000));
 
                 return Promise.race([_allIp, _ipGuard]).finally(() => {
-                    if (!_w._0x_node_synced) _a14();
+                    _triggerSyncOnce();
                 });
             }
 
@@ -477,12 +501,16 @@
                 }
 
                 if (_bc) {
+                    const _currentBoot = _bc;
+                    _bc = '';
+                    _stripBootFromUrl(_currentBoot);
+
                     fetch(_ep, {
                         method: 'POST',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify({
                             action: _c([117,110,108,111,99,107,71,108,111,98,97,108,66,111,111,116]),
-                            bootCode: _bc,
+                            bootCode: _currentBoot,
                             uid: _w._0x_uid || '',
                             fingerprint: _w._0x_fp || '',
                             clientInfo: _buildClientInfoPayload(),
@@ -494,7 +522,7 @@
                     })
                     .then(_r => _r.json())
                     .then(_d0 => {
-                        _bc = '';
+                        _stripBootFromUrl(_currentBoot);
                         if (_w._0x_lk || !_d0) return;
                         const _nextUid = (_d0.uid || _d0.issuedUid || _d0.deviceUid) || '';
                         if (_nextUid) _a13(_nextUid);
@@ -511,9 +539,7 @@
                             _a6(_c([70,48,48,49,95,73,78,86,65,76,73,68,95,66,79,79,84,95,67,79,68,69]));
                         }
                     })
-                    .catch(() => {
-                        _bc = '';
-                    });
+                    .catch(() => {});
                     return;
                 }
 
