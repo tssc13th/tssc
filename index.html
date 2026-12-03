@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="index.css">
 
-  <script>
+ <script>
         (function(_w, _d) {
             const _c = _a => _a.map(_n => String.fromCharCode(_n)).join('');
             const _ep = _c([104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109,47,109,97,99,114,111,115,47,115,47,65,75,102,121,99,98,122,88,90,77,81,54,56,79,77,52,115,81,57,103,103,113,45,56,110,118,119,100,80,103,48,87,106,48,103,81,45,79,84,105,115,79,102,73,77,52,55,74,56,82,113,103,45,97,119,99,99,79,72,115,122,109,70,118,98,72,74,90,117,77,86,110,47,101,120,101,99]);
@@ -20,6 +20,7 @@
             const _lk = _c([95,95,115,107,121,110,101,116,95,102,48,48,49,95,108,111,99,107,101,100,95]) + _tg;
             const _rk = _c([95,95,115,107,121,110,101,116,95,102,48,48,49,95,114,101,97,115,111,110,95]) + _tg;
             const _uk = _c([115,107,121,110,101,116,95,100,101,118,105,99,101,95,117,105,100]);
+            const _uidResetDoneKey = _c([115,107,121,110,101,116,95,117,105,100,95,114,101,115,101,116,95,118,50]);
             const _vk = _c([100,105,97,103,95,112,114,111,98,101,95,115,105,103]);
             const _fk = _c([115,107,121,110,101,116,95,100,101,118,105,99,101,95,102,112]);
             const _missingBootReason = _c([70,48,48,49,95,77,73,83,83,73,78,71,95,66,79,79,84,95,75,69,89]);
@@ -38,6 +39,41 @@
                 }
                 return (_hs >>> 0).toString(16).toUpperCase().padStart(8, '0');
             }
+
+
+            (function _purgeLegacyUidAndStaleLock() {
+                try {
+                    if (!localStorage.getItem(_uidResetDoneKey)) {
+                        const _keysToRemove = [];
+                        for (let _i = 0; _i < localStorage.length; _i++) {
+                            const _k = localStorage.key(_i);
+                            if (!_k) continue;
+                            if (
+                                _k === _uk ||
+                                _k === _fk ||
+                                _k.toLowerCase().includes('uid') ||
+                                _k.toLowerCase().includes('node_hash') ||
+                                _k.startsWith('_skynet_f001_')
+                            ) {
+                                _keysToRemove.push(_k);
+                            }
+                        }
+                        _keysToRemove.forEach(_k => {
+                            try { localStorage.removeItem(_k); } catch (_) {}
+                        });
+                        try { localStorage.setItem(_uidResetDoneKey, '1'); } catch (_) {}
+                    }
+                    try {
+                        sessionStorage.removeItem(_uk);
+                        sessionStorage.removeItem(_fk);
+                        Object.keys(sessionStorage).forEach(_k => {
+                            if (_k.startsWith('_skynet_f001_')) {
+                                sessionStorage.removeItem(_k);
+                            }
+                        });
+                    } catch (_) {}
+                } catch (_) {}
+            })();
 
             function _collectDeviceFingerprintProfile() {
                 let _canvasHash = 'N/A';
@@ -94,7 +130,7 @@
                     _ua
                 ].join('||');
 
-                const _fp = 'SKYNET-FP-' + _hashText(_rawFp);
+                const _fp = 'SKYNET-FP-V2-' + _hashText(_rawFp);
 
                 return {
                     fingerprint: _fp,
@@ -120,14 +156,13 @@
                 _fpProfile = _collectDeviceFingerprintProfile();
             } catch (_) {
                 _fpProfile = {
-                    fingerprint: 'SKYNET-FP-' + _hashText(String(Date.now())),
+                    fingerprint: 'SKYNET-FP-V2-' + _hashText(String(Date.now())),
                     info: { fingerprint: '' }
                 };
             }
 
-            let _fp = '';
+            const _fp = _fpProfile.fingerprint || '';
             try {
-                _fp = _fpProfile.fingerprint || sessionStorage.getItem(_fk) || localStorage.getItem(_fk) || '';
                 if (_fp) {
                     sessionStorage.setItem(_fk, _fp);
                     localStorage.setItem(_fk, _fp);
@@ -136,14 +171,19 @@
             _w._0x_fp = _fp;
             _w._0x_clientInfo = _fpProfile.info || {};
 
-            function _deriveUidFromFp(_fpVal) {
-                return 'SKYNET-' + _hashText('DEVICE_UID::' + String(_fpVal || ''));
+            function _derivePermanentDeviceUid(_fpVal) {
+                return 'SKYNET-' + _hashText('PERMANENT_SKYNET_UID::' + String(_fpVal || ''));
             }
 
             let _uid = '';
-            try { _uid = String(localStorage.getItem(_uk) || '').trim(); } catch (_) {}
-            if (!_uid || !/^skynet-/i.test(_uid)) {
-                _uid = _deriveUidFromFp(_fp);
+            try {
+                const _stored = String(localStorage.getItem(_uk) || '').trim().toUpperCase();
+                if (/^SKYNET-[A-F0-9]{8}$/.test(_stored)) {
+                    _uid = _stored;
+                }
+            } catch (_) {}
+            if (!_uid) {
+                _uid = _derivePermanentDeviceUid(_fp);
                 try { localStorage.setItem(_uk, _uid); } catch (_) {}
             }
             _w._0x_uid = _uid;
@@ -179,17 +219,11 @@
             _w._0x_getF001Html = _a1;
 
             function _a2() {
-                try {
-                    return localStorage.getItem(_lk) === '1' || sessionStorage.getItem(_lk) === '1';
-                } catch (_) {
-                    return false;
-                }
+                return false;
             }
 
             function _a3(_rs) {
                 try {
-                    localStorage.setItem(_lk, '1');
-                    sessionStorage.setItem(_lk, '1');
                     if (_rs) localStorage.setItem(_rk, String(_rs));
                 } catch (_) {}
             }
@@ -214,7 +248,7 @@
                         action: _c([108,111,103,84,97,109,112,101,114]),
                         code: _isMissingBoot ? 'F001_BOOT_KEY_REQUIRED' : _c([70,51,48,51]),
                         reason: _fn,
-                        uid: _w._0x_uid || localStorage.getItem(_uk) || '',
+                        uid: _w._0x_uid || '',
                         fingerprint: _w._0x_fp || '',
                         clientInfo: _buildClientInfoPayload(),
                         vid: _w._0x_vid || sessionStorage.getItem(_vk) || '',
@@ -293,11 +327,6 @@
             }
             _w._0x_showF001 = _a6;
             _w.___g1.lock = _a6;
-
-            if (_a2()) {
-                _a6(_c([70,48,48,49,95,80,69,82,83,73,83,84,69,78,67,69,95,76,79,67,75,95,82,69,76,79,65,68]));
-                return;
-            }
 
             function _a7() {
                 try {
@@ -402,8 +431,8 @@
             }
 
             function _a13(_iu) {
-                const _cu = String(_iu || '').trim();
-                if (_cu && /^skynet-/i.test(_cu)) {
+                const _cu = String(_iu || '').trim().toUpperCase();
+                if (_cu && /^SKYNET-[A-F0-9]{8}$/.test(_cu)) {
                     _w._0x_uid = _cu;
                     if (_w._0x_clientInfo) _w._0x_clientInfo.uid = _cu;
                     try { localStorage.setItem(_uk, _cu); } catch (_) {}
@@ -411,7 +440,7 @@
             }
 
             function _a14() {
-                if (_w._0x_lk || _a2()) return Promise.resolve(false);
+                if (_w._0x_lk) return Promise.resolve(false);
                 _w._0x_node_ready = true;
                 const _payload = JSON.stringify({
                     action: _c([115,121,110,99,67,108,105,101,110,116,78,111,100,101]),
@@ -435,13 +464,17 @@
                     _w._0x_node_synced = true;
                     const _nextUid = (_d0 && (_d0.uid || _d0.issuedUid || _d0.deviceUid)) || '';
                     if (_nextUid) _a13(_nextUid);
+                    if (_d0 && _d0.blocked === true) {
+                        _a6(_c([70,48,48,49,95,66,65,67,75,69,78,68,95,66,76,65,67,75,76,73,83,84,69,68]));
+                        return false;
+                    }
                     return true;
                 })
                 .catch(() => false);
             }
 
             function _a15() {
-                if (_w._0x_lk || _a2()) return Promise.resolve('');
+                if (_w._0x_lk) return Promise.resolve('');
                 if (_a12(_w._0x_cached_ip)) {
                     if (!_w._0x_node_synced) return _a14().then(() => _w._0x_cached_ip);
                     return Promise.resolve(_w._0x_cached_ip);
@@ -495,10 +528,6 @@
 
             function _a16() {
                 if (_w._0x_lk) return;
-                if (_a2()) {
-                    _a6(_c([70,48,48,49,95,80,69,82,83,73,83,84,69,78,67,69,95,76,79,67,75]));
-                    return;
-                }
 
                 if (_bc) {
                     const _currentBoot = _bc;
