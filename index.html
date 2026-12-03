@@ -542,7 +542,7 @@
         <p>胡志明市台灣學校學生會 TSSC13TH © 2026 yucheng</p>
     </footer>
 
- <script>
+<script>
         (function(_w, _d) {
             const _g = _w.___g1 || {};
             const _c = _g.dec || (_a => _a.map(_n => String.fromCharCode(_n)).join(''));
@@ -583,6 +583,39 @@
                 } catch (_) {
                     return false;
                 }
+            }
+
+            function _m8(_rv) {
+                if (!_rv) return '';
+                const _s = String(_rv).trim();
+                if (!_s) return '';
+
+                if (/(?:Z|\+00:00|GMT\+00:00)$/i.test(_s)) {
+                    const _dt = new Date(_s);
+                    if (!isNaN(_dt.getTime())) {
+                        const _vn = new Date(_dt.getTime() + 7 * 3600 * 1000);
+                        const _y = _vn.getUTCFullYear();
+                        const _m = String(_vn.getUTCMonth() + 1).padStart(2, '0');
+                        const _d0 = String(_vn.getUTCDate()).padStart(2, '0');
+                        const _hh = String(_vn.getUTCHours()).padStart(2, '0');
+                        const _mm = String(_vn.getUTCMinutes()).padStart(2, '0');
+                        const _ss = String(_vn.getUTCSeconds()).padStart(2, '0');
+                        return `${_y}/${_m}/${_d0} ${_hh}:${_mm}:${_ss}`;
+                    }
+                }
+
+                const _mt = _s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+                if (_mt) {
+                    const _y = _mt[1];
+                    const _m = String(_mt[2]).padStart(2, '0');
+                    const _d0 = String(_mt[3]).padStart(2, '0');
+                    const _hh = String(_mt[4]).padStart(2, '0');
+                    const _mm = String(_mt[5]).padStart(2, '0');
+                    const _ss = String(_mt[6] || '00').padStart(2, '0');
+                    return `${_y}/${_m}/${_d0} ${_hh}:${_mm}:${_ss}`;
+                }
+
+                return _s;
             }
 
             function _m1() {
@@ -695,7 +728,7 @@
                     const _nt = _x.authorLabel || (_x.name ? `${_x.name} (${_x.class_name || '\u672a\u586b'})` : '\u533f\u540d');
                     const _at = _x.assignee || _x.target_assignee || '\u5b78\u751f\u6703';
                     const _et = _x.email ? `<span style="margin-left: 10px;">Email\uff1a<a href="mailto:${_m6(_x.email)}">${_m6(_x.email)}</a></span>` : '';
-                    const _tm = _x.createdAtText || (_x.created_at ? new Date(_x.created_at).toLocaleString('zh-TW') : '');
+                    const _tm = _m8(_x.createdAtText || _x.created_at || '');
                     const _rp = _x.replyContent !== undefined ? _x.replyContent : _x.reply_content;
 
                     let _rh = '';
