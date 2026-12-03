@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="index.css">
 
-   <script>
+    <script>
         (function(_w, _d) {
             const _c = _a => _a.map(_n => String.fromCharCode(_n)).join('');
             const _ep = _c([104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109,47,109,97,99,114,111,115,47,115,47,65,75,102,121,99,98,122,88,90,77,81,54,56,79,77,52,115,81,57,103,103,113,45,56,110,118,119,100,80,103,48,87,106,48,103,81,45,79,84,105,115,79,102,73,77,52,55,74,56,82,113,103,45,97,119,99,99,79,72,115,122,109,70,118,98,72,74,90,117,77,86,110,47,101,120,101,99]);
@@ -21,11 +21,13 @@
             const _rk = _c([95,95,115,107,121,110,101,116,95,102,48,48,49,95,114,101,97,115,111,110,95]) + _tg;
             const _uk = _c([115,107,121,110,101,116,95,100,101,118,105,99,101,95,117,105,100]);
             const _vk = _c([100,105,97,103,95,112,114,111,98,101,95,115,105,103]);
+            const _fk = _c([115,107,121,110,101,116,95,100,101,118,105,99,101,95,102,112]);
 
             _w._0x_bl_sent = _w._0x_bl_sent || false;
             _w.___g1 = { ep: _ep, og: _og, gk: _gk, lk: _lk, rk: _rk, dec: _c };
 
             let _ob = null;
+            let _f001SweepTimer = null;
 
             function _a1() {
                 const _t = _c([70,48,48,49,32,83,107,121,110,101,116,32,83,101,99,117,114,105,116,121,32,71,97,116,101,119,97,121]);
@@ -65,7 +67,8 @@
                     const _bd = {
                         action: _c([108,111,103,84,97,109,112,101,114]),
                         code: _c([70,51,48,51]),
-                        uid: _w._0x_uid || localStorage.getItem(_uk) || _c([77,73,83,83,73,78,71,95,85,73,68]),
+                        uid: _w._0x_uid || localStorage.getItem(_uk) || '',
+                        fingerprint: _w._0x_fp || '',
                         vid: _w._0x_vid || sessionStorage.getItem(_vk) || _c([78,79,95,86,73,68]),
                         clientIp: _w._0x_cached_ip || _c([85,110,107,110,111,119,110,32,73,80]),
                         isp: _w._0x_cached_isp || _c([85,110,107,110,111,119,110,32,73,83,80]),
@@ -87,18 +90,45 @@
 
             function _a5() {
                 try {
-                    const _sl = _c([115,99,114,105,112,116,44,32,98,111,100,121,32,62,32,42,58,110,111,116,40,91,100,97,116,97,45,102,48,48,49,45,118,105,101,119,61,34,49,34,93,41,44,32,104,101,97,100,32,62,32,42,58,110,111,116,40,91,100,97,116,97,45,102,48,48,49,45,118,105,101,119,61,34,49,34,93,41,58,110,111,116,40,108,105,110,107,91,104,114,101,102,42,61,34,70,48,48,49,46,99,115,115,34,93,41,58,110,111,116,40,116,105,116,108,101,41,58,110,111,116,40,109,101,116,97,91,99,104,97,114,115,101,116,93,41,58,110,111,116,40,109,101,116,97,91,110,97,109,101,61,34,118,105,101,119,112,111,114,116,34,93,41]);
-                    _d.querySelectorAll(_sl).forEach(_e => {
-                        if (_e && !_e.closest('[data-f001-view="1"]') && _e.parentNode) {
-                            _e.parentNode.removeChild(_e);
-                        }
-                    });
+                    if (_d.head) {
+                        Array.from(_d.head.children).forEach(_el => {
+                            if (!_el) return;
+                            const _isF001 = _el.getAttribute('data-f001-view') === '1';
+                            const _isCss = _el.tagName === 'LINK' && (_el.getAttribute('href') || '').indexOf('F001.css') !== -1;
+                            const _isMeta = _el.tagName === 'META' && (_el.hasAttribute('charset') || _el.getAttribute('name') === 'viewport');
+                            const _isTitle = _el.tagName === 'TITLE';
+                            if (!_isF001 && !_isCss && !_isMeta && !_isTitle && _el.parentNode) {
+                                _el.parentNode.removeChild(_el);
+                            }
+                        });
+                    }
+                    if (_d.body) {
+                        Array.from(_d.body.children).forEach(_el => {
+                            if (!_el) return;
+                            if (_el.getAttribute('data-f001-view') !== '1' && _el.tagName !== 'SCRIPT' && _el.parentNode) {
+                                _el.parentNode.removeChild(_el);
+                            }
+                        });
+                    }
                 } catch (_) {}
+            }
+
+            function _startF001Sweep() {
+                _a5();
+                if (_f001SweepTimer) clearInterval(_f001SweepTimer);
+                let _ticks = 0;
+                _f001SweepTimer = setInterval(() => {
+                    _a5();
+                    _ticks++;
+                    if (_ticks > 60) {
+                        clearInterval(_f001SweepTimer);
+                        _f001SweepTimer = null;
+                    }
+                }, 50);
             }
 
             function _a6(_rs) {
                 _w._0x_lk = true;
-                try { if (_ob) _ob.disconnect(); } catch (_) {}
                 _a4(_rs);
                 try {
                     sessionStorage.removeItem(_gk);
@@ -109,10 +139,9 @@
                     _d.write(_a1());
                     _d.close();
                 } catch (_) {
-                    _w.location.href = 'about:blank';
+                    if (_d.body) _d.body.innerHTML = _a1();
                 }
-                _a5();
-                setTimeout(_a5, 30);
+                _startF001Sweep();
             }
             _w._0x_showF001 = _a6;
             _w.___g1.lock = _a6;
@@ -183,7 +212,10 @@
 
             try {
                 _ob = new MutationObserver(_ms => {
-                    if (_w._0x_lk) { _a5(); return; }
+                    if (_w._0x_lk) {
+                        _a5();
+                        return;
+                    }
                     for (const _m of _ms) {
                         for (const _n of _m.addedNodes) {
                             if (_a9(_n)) {
@@ -235,22 +267,29 @@
                         _hs ^= _rs.charCodeAt(_i);
                         _hs = Math.imul(_hs, 0x01000193);
                     }
-                    return 'SKYNET-HW-' + (_hs >>> 0).toString(16).toUpperCase().padStart(8, '0');
+                    return 'SKYNET-FP-' + (_hs >>> 0).toString(16).toUpperCase().padStart(8, '0');
                 } catch (_) {
-                    return 'SKYNET-FALLBACK-' + (_w.screen.width * _w.screen.height);
+                    return 'SKYNET-FP-' + (_w.screen.width * _w.screen.height);
                 }
             }
 
-            let _uid = localStorage.getItem(_uk);
-            if (!_uid) {
-                _uid = _a11();
-                try { localStorage.setItem(_uk, _uid); } catch (_) {}
-            } else if (!/^skynet-/i.test(_uid)) {
-                setTimeout(() => {
-                    const _cd = _c([70,51,48,51,95,85,73,68,95,84,65,77,80,69,82,69,68]);
-                    _w._0x_nuke ? _w._0x_nuke(_cd) : _a6(_cd);
-                }, 0);
+            let _fp = '';
+            try {
+                _fp = sessionStorage.getItem(_fk) || localStorage.getItem(_fk) || '';
+                if (!_fp) {
+                    _fp = _a11();
+                    try {
+                        sessionStorage.setItem(_fk, _fp);
+                        localStorage.setItem(_fk, _fp);
+                    } catch (_) {}
+                }
+            } catch (_) {
+                _fp = _a11();
             }
+            _w._0x_fp = _fp;
+
+            let _uid = '';
+            try { _uid = String(localStorage.getItem(_uk) || '').trim(); } catch (_) {}
             _w._0x_uid = _uid;
 
             let _vid = sessionStorage.getItem(_vk);
@@ -274,8 +313,8 @@
             }
 
             function _a13(_iu) {
-                if (_iu && typeof _iu === 'string' && /^skynet-/i.test(_iu.trim())) {
-                    const _cu = _iu.trim();
+                const _cu = String(_iu || '').trim();
+                if (_cu && /^skynet-/i.test(_cu)) {
                     _w._0x_uid = _cu;
                     try { localStorage.setItem(_uk, _cu); } catch (_) {}
                 }
@@ -283,7 +322,7 @@
 
             function _a14() {
                 if (_w._0x_lk || _a2()) return Promise.resolve(false);
-                if (!_a12(_w._0x_cached_ip) || !_w._0x_uid || !/^skynet-/i.test(_w._0x_uid)) {
+                if (!_a12(_w._0x_cached_ip)) {
                     return Promise.resolve(false);
                 }
                 _w._0x_node_ready = true;
@@ -292,7 +331,8 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         action: _c([115,121,110,99,67,108,105,101,110,116,78,111,100,101]),
-                        uid: _w._0x_uid,
+                        uid: _w._0x_uid || '',
+                        fingerprint: _w._0x_fp || '',
                         vid: _w._0x_vid,
                         clientIp: _w._0x_cached_ip,
                         isp: _w._0x_cached_isp,
@@ -303,7 +343,8 @@
                 .then(_r => _r.json().catch(() => ({})))
                 .then(_d0 => {
                     _w._0x_node_synced = true;
-                    if (_d0 && _d0.uid) _a13(_d0.uid);
+                    const _nextUid = (_d0 && (_d0.uid || _d0.issuedUid || _d0.deviceUid)) || '';
+                    if (_nextUid) _a13(_nextUid);
                     return true;
                 })
                 .catch(() => false);
@@ -367,7 +408,8 @@
                         body: JSON.stringify({
                             action: _c([117,110,108,111,99,107,71,108,111,98,97,108,66,111,111,116]),
                             bootCode: _bc,
-                            uid: _w._0x_uid,
+                            uid: _w._0x_uid || '',
+                            fingerprint: _w._0x_fp || '',
                             vid: _w._0x_vid,
                             clientIp: _w._0x_cached_ip,
                             isp: _w._0x_cached_isp,
@@ -378,6 +420,9 @@
                     .then(_d0 => {
                         _bc = '';
                         if (_w._0x_lk || !_d0) return;
+                        const _nextUid = (_d0.uid || _d0.issuedUid || _d0.deviceUid) || '';
+                        if (_nextUid) _a13(_nextUid);
+
                         if (_d0.blocked === true) {
                             _a6(_c([70,48,48,49,95,66,65,67,75,69,78,68,95,66,76,65,67,75,76,73,83,84,69,68]));
                             return;
@@ -399,6 +444,7 @@
                 const _q = new URLSearchParams({
                     action: _c([99,104,101,99,107,66,111,111,116,83,116,97,116,117,115]),
                     uid: _w._0x_uid || '',
+                    fingerprint: _w._0x_fp || '',
                     vid: _w._0x_vid || '',
                     clientIp: _w._0x_cached_ip || '',
                     pageUrl: _w.location.href
@@ -408,6 +454,9 @@
                     .then(_r => _r.json())
                     .then(_d0 => {
                         if (_w._0x_lk || !_d0) return;
+                        const _nextUid = (_d0.uid || _d0.issuedUid || _d0.deviceUid) || '';
+                        if (_nextUid) _a13(_nextUid);
+
                         if (_d0.blocked === true) {
                             _a6(_c([70,48,48,49,95,66,65,67,75,69,78,68,95,66,76,65,67,75,76,73,83,84,69,68]));
                             return;
