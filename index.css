@@ -178,11 +178,9 @@ body {
 .btn:hover { background: #1f2937; }
 .btn:disabled { background: #94a3b8; cursor: not-allowed; }
 
-/* 保留原本的 .btn-reply class，但將其背景色改為黑色（與一般 .btn 一致） */
 .btn-reply { background: #000000; }
 .btn-reply:hover { background: #1f2937; }
 
-/* 後台頂部資訊列 */
 .admin-top-bar {
     display: flex;
     justify-content: space-between;
@@ -213,7 +211,6 @@ body {
     gap: 8px;
 }
 
-/* 分頁按鈕群組 */
 .tabs-container {
     display: flex;
     gap: 10px;
@@ -251,7 +248,6 @@ body {
     color: white;
 }
 
-/* 意見卡片 */
 .feedback-card {
     background: white;
     border-radius: 12px;
